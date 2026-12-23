@@ -5,7 +5,7 @@
 <title>Motocross Mayhem</title>
 <meta name="claude:search" content="An open-world 3D motocross game built with three.js, with lap races against AI riders, live tuning sliders on the ~ key, touch controls on phones, in the spirit of late-90s PC stunt racers. Ride a dirt bike against up to seven AI riders over desert hills or through a snow-topped forest, on jump tracks and freestyle parks, hold keys for tricks in the air, and wreck in ragdoll style. Leave the map and a cannon fires you back.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mayhem"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;900&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -101,7 +101,7 @@ body.touch #speed{left:0;right:0;bottom:calc(var(--sb) + 10px);text-align:center
 body.touch #air{font-size:30px}body.touch #toast{font-size:32px}
 body.touch #results{top:calc(var(--st) + 10px);right:calc(var(--sr) + 12px);max-height:calc(100% - 20px - var(--st) - var(--sb));overflow-y:auto;padding:12px 16px;font-size:16px;line-height:1.25;background:#3d1408;touch-action:pan-y}body.touch #results h2{font-size:28px;margin-bottom:4px}body.touch #results table{margin-bottom:10px}body.touch:has(#results:not([hidden])) :is(#bar,#map,#fps){display:none}
 body.touch #stage{padding-left:max(18px,var(--sl))}body.touch #panel{padding-right:var(--sr);padding-bottom:var(--sb)}body.touch #tune{left:calc(var(--sl) + 8px);top:8px;bottom:8px}body.touch #tune button{min-height:44px}
-body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}body:not(.touch) #steer{display:none}#tilt-note{margin:0 12px 4px;font-size:16px;line-height:1.25;color:#ffe3c4}#tilt-note:empty{display:none!important}#open-tune{width:100%;margin:10px 0 0;font-size:19px;padding:13px;background:#6b2510;color:#fff}
+body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}body:not(.touch) #steer{display:none}#home{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:#ffffff1f;font-size:17px;line-height:1.25}#tilt-note{margin:0 12px 4px;font-size:16px;line-height:1.25;color:#ffe3c4}#tilt-note:empty{display:none!important}#open-tune{width:100%;margin:10px 0 0;font-size:19px;padding:13px;background:#6b2510;color:#fff}
 @media(max-width:500px){#stick{left:calc(var(--sl) + 16px)}.pad.brk{--x:76px!important;--y:200px!important}body.touch #speed{left:calc(var(--sl) + 16px);right:auto;top:calc(var(--st) + 112px);bottom:auto;text-align:left}body.touch #revs{margin-left:0}}
 @media(max-height:500px){#menu{grid-template-columns:minmax(0,1fr) minmax(310px,46%)}#stage{padding-block:14px}h1{font-size:22px}#card h2{font-size:clamp(38px,7vw,60px)}#card p{font-size:16px;line-height:1.2;margin-top:6px}#facts{gap:2px 18px;margin-top:8px}#facts dt{font-size:14px}#facts dd{font-size:19px}#plan{width:84px}#world button{width:44px;height:64px;margin-top:-62px}#world svg.arrow{width:20px;height:34px}#tabs{padding-inline:14px}#tabs button{padding:9px 8px;font-size:18px}.page{padding-inline:14px}#actions{padding:8px 14px 10px}body.touch #actions{grid-auto-flow:column;grid-auto-columns:1fr}#actions button,#actions #again{padding:12px 8px;font-size:22px}#menu :is(#how,#turn){display:none}}
 @media(max-width:800px) and (min-height:501px){body.touch #actions{position:sticky;bottom:0;background:#2a0d04;z-index:1}body.touch #stage{padding-top:calc(var(--st) + 14px)}}
@@ -147,7 +147,7 @@ body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}
       <div id="booth"><canvas aria-hidden="true"></canvas><p></p></div>
     </div>
     <div id="p-set" class="page" role="tabpanel" aria-labelledby="t-set" hidden>
-      <h3>Game</h3><div id="gfx" class="pick"></div><div id="sound" class="pick"></div><div id="count" class="pick"></div><div id="steer" class="pick"></div><p id="tilt-note" class="t-only"></p><div id="keys" class="pick"></div><button id="open-tune" class="t-only" type="button">Tuning sliders</button>
+      <p id="home" hidden>For full screen on an iPhone: tap Share, then Add to Home Screen, and open the game from there.</p><h3>Game</h3><div id="gfx" class="pick"></div><div id="sound" class="pick"></div><div id="count" class="pick"></div><div id="steer" class="pick"></div><p id="tilt-note" class="t-only"></p><div id="keys" class="pick"></div><button id="open-tune" class="t-only" type="button">Tuning sliders</button>
       <h3>Controls</h3>
       <dl class="controls t-only">
         <dt>Left thumb</dt><dd>Sideways steers, up a jump scrubs, in the air whips. Up leans forward, down leans back. With Steering on Tilt, turn the phone like handlebars instead of going sideways</dd>
@@ -1227,22 +1227,29 @@ addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blu
 const LAYOUTS = [{ gas: ['KeyW', 'KeyS'], lean: ['ArrowUp', 'ArrowDown'] }, { gas: ['ArrowUp', 'ArrowDown'], lean: ['KeyW', 'KeyS'] }]; let layout = 1, backK = 0;
 function setKeys(n) { layout = n; backK = 0; $('k-gas').textContent = n ? '↑ / ↓' : 'W / S'; $('k-lean').textContent = n ? 'W / S' : '↑ / ↓'; }
 // Touch screens. The stick stays put and the whole left half of the screen works it: a spot always means the same direction, even when the thumb lifts and lands again past the rim; the right thumb can slide between the pedals
+const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 const PHONE = matchMedia('(hover: none) and (pointer: coarse)').matches;
 // Steering by turning the phone like handlebars. `roll` is how far it is turned, worked out from which way is up, whether you hold it flat or upright
-const TILT = { want: false, asked: false, up: null, side: null, roll: 0, mid: 0,
+const TILT = { want: false, asking: false, from: '', up: null, side: null, roll: 0, mid: 0,
   turn(a) { const [x, y, z] = TILT.up, c = Math.round(Math.cos(a * Math.PI / 180)), s = Math.round(Math.sin(a * Math.PI / 180)); return [x * c - y * s, x * s + y * c, z]; },
   angle() { const [x, y, z] = TILT.turn(TILT.side); return Math.atan2(-x, Math.sqrt(Math.max(0, y) ** 2 + 0.5 * z * z) || 1e-6) * 180 / Math.PI; },
-  hear(e) { if (e.beta === null || e.gamma === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, first = !TILT.up; TILT.up = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)]; if (first) TILT.centre(); },      // some phones send nothing while held still, so the last reading stands
+  hear(e) { if (e.beta === null || e.gamma === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180; TILT.from = 'turn'; TILT.level(-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)); },
+  feel(e) { const a = e.accelerationIncludingGravity, k = a && a.x !== null && Math.hypot(a.x, a.y, a.z); if (TILT.from === 'turn' || !k || k < 3) return; const d = (IPHONE ? -1 : 1) / k; TILT.from = 'pull'; TILT.level(a.x * d, a.y * d, a.z * d); },      // the second-best signal, in case the first never comes. iPhones give gravity the other way up
+  level(...up) { const first = !TILT.up; TILT.up = up; if (first) TILT.centre();      // some phones send nothing while held still, so the last reading stands
+    if (TILT.want && !S.started) { const d = Math.round(TILT.angle() - TILT.mid); TILT.note(`Tilt is working: turned ${Math.abs(d)}°${d ? d > 0 ? ' right' : ' left' : ''}. Turn the phone like handlebars. Reset makes the way you hold it straight ahead.`); } },
   centre() {      // however you hold it now is straight ahead. The browser says which way round the screen is, unless gravity plainly disagrees
     if (!TILT.up) return; const said = screen.orientation?.angle ?? ((window.orientation || 0) + 360) % 360, p = TILT.turn(said); TILT.side = p[1] > -0.2 && Math.abs(p[0]) < 0.6 ? said : [0, 90, 180, 270].sort((a, b) => TILT.turn(b)[1] - TILT.turn(a)[1])[0]; TILT.roll = TILT.angle(); TILT.mid = clamp(TILT.roll, -25, 25); },
   get ok() { return TILT.want && !!TILT.up; },
   steer(dt) { TILT.roll = damp(TILT.roll, TILT.angle(), 25, dt); const d = TILT.roll - TILT.mid; return Math.sign(d) * clamp((Math.abs(d) - 2) / Math.max(1, TUNE.tilt - 2), 0, 1); },
   note(t) { $('tilt-note').textContent = t; },
-  async set(on) { TILT.want = !!on; if (!on) { TILT.note(''); return; } TILT.note('Turn the phone like handlebars. Reset makes the way you hold it straight ahead.'); if (TOUCH.on) TILT.ask(); },
+  set(on) { TILT.want = !!on; if (!on) { TILT.note(''); return; } TILT.note('Turn the phone like handlebars. Reset makes the way you hold it straight ahead.'); if (TOUCH.on) TILT.ask(); },
+  off(why) { TILT.why = why; TILT.note(why); if (S.started) toast('Tilt is not working', 'The stick steers. See Settings'); },
   async ask() {      // iPhones want a yes first, and only right after a tap
-    if (!TILT.asked) { const D = window.DeviceOrientationEvent; let yes = !!D; if (D?.requestPermission) { try { yes = await D.requestPermission() === 'granted'; } catch { return; } } if (!yes) { TILT.note('Motion sensors are blocked, so the stick still steers. Allow motion access in the browser to use Tilt.'); return; }
-      if (!TILT.asked) addEventListener('deviceorientation', TILT.hear); TILT.asked = true; }
-    setTimeout(() => { if (TILT.want && !TILT.up) TILT.note('This page or phone gives the game no motion sensor, so the stick still steers.'); }, 1500); } };
+    if (TILT.up || TILT.asking) return; TILT.asking = true; const kinds = [window.DeviceOrientationEvent, window.DeviceMotionEvent].filter(Boolean), gated = kinds.filter(D => D.requestPermission); let said = [];
+    if (gated.length) said = await Promise.all(gated.map(D => { try { return D.requestPermission().catch(e => e.name || 'error'); } catch (e) { return e.name || 'error'; } }));
+    TILT.asking = false; if (!TILT.want) return; if (said.length && !said.includes('granted')) { if (said.includes('denied')) TILT.off('The browser said no to motion access, so the stick steers. An iPhone remembers a no: close this tab, quit the browser and open the game again, then choose Allow. (denied)'); else if (navigator.userActivation?.hasBeenActive !== false) TILT.off(`The browser would not ask for motion access, so the stick steers. Switch to Stick and back to Tilt to try again. (${said.join(', ')})`); return; }
+    addEventListener('deviceorientation', TILT.hear); addEventListener('devicemotion', TILT.feel);
+    setTimeout(() => { if (TILT.want && !TILT.up) TILT.off(`No motion readings came from this phone or page, so the stick steers. (${said.join(', ') || 'no permission needed'}, ${isSecureContext ? 'secure' : 'not secure'})`); }, 2000); } };
 const TOUCH = (() => {
   const box = $('touch'), stick = $('stick'), knob = stick.firstElementChild, REACH = 60, held = new Map(), pads = {}, out = { steer: 0, lean: 0 };
   const pad = (k, label, x, y, d) => { const el = document.createElement('div'); el.className = 'pad ' + k; el.textContent = label; el.style.cssText = `--x:${x}px;--y:${y}px;--d:${d}px`; box.append(el); pads[k] = { el }; };
@@ -1258,10 +1265,11 @@ const TOUCH = (() => {
   box.addEventListener('pointermove', e => { const h = held.get(e.pointerId); if (!h) return; if (h.stick) lean(e); else { press(h, e, false); light(); } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(t, e => drop(e.pointerId)); box.addEventListener('contextmenu', e => e.preventDefault()); for (const t of ['touchstart', 'touchmove']) box.addEventListener(t, e => e.preventDefault(), { passive: false });      // or the page round the game may take a long drag for a swipe
   const T = { on: false, out, held, pads, show(on) { T.on = on; T.clear(); document.body.classList.toggle('touch', on); }, clear() { for (const id of [...held.keys()]) drop(id); },
-    read(dt) { if (S.fin && held.size) T.clear(); if (TILT.ok) { if (RACE.on && RACE.t < 0) TILT.centre(); inp.steer ||= TILT.steer(dt); } if (!held.size) return; const ks = [...held.values()].flatMap(h => h.keys || []), has = k => ks.includes(k); if (has('thr')) inp.thr = 1; if (has('brk')) inp.brk = 1; inp.steer ||= out.steer; inp.lean ||= out.lean; } };
+    read(dt) { if (S.fin && held.size) T.clear(); if (TILT.ok) { if (RACE.on && RACE.t < 0) TILT.centre(); inp.steer ||= TILT.steer(dt); if (![...held.values()].some(h => h.stick)) knob.style.transform = `translate(${inp.steer * REACH}px,0)`; } if (!held.size) return; const ks = [...held.values()].flatMap(h => h.keys || []), has = k => ks.includes(k); if (has('thr')) inp.thr = 1; if (has('brk')) inp.brk = 1; inp.steer ||= out.steer; inp.lean ||= out.lean; } };
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !T.on) T.show(true); }, true); if (PHONE) T.show(true);
   $('b-cam').addEventListener('click', () => { camMode = (camMode + 1) % 3; }); $('b-reset').addEventListener('click', () => { TILT.centre(); respawn(); }); $('b-menu').addEventListener('click', () => toMenu());
   $('open-tune').addEventListener('click', () => { start(); if (S.started && $('tune').hidden) toggleTune(); });
+  if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !document.documentElement.requestFullscreen) { $('home').hidden = false; $('turn').textContent = 'For full screen: tap Share, then Add to Home Screen'; }      // web pages on an iPhone may not hide the browser themselves
   return T;
 })();
 let padWas = false;
@@ -1827,7 +1835,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('visibilitychange', () => { if (!TOUCH.on) return; if (document.hidden) { if (S.started) toMenu(); au?.c.suspend?.(); } else au?.c.resume?.(); });
 function start() {
   if (!world) { if (S.rode || !$('go').disabled) queued = true; return; } if (worldWanted !== MAP) { queued = true; setWorld(worldWanted); return; }
-  menuText(); const fresh = !S.rode; if (reroll) { reroll = false; if (WTH.change) setSky(4); } S.started = S.rode = true; document.activeElement?.blur?.(); document.body.classList.add('riding'); initAudio(); au?.c.resume?.(); if (TILT.want && TOUCH.on) { TILT.centre(); TILT.ask(); } fillScreen(); if (fresh || RACE.dirty) RACE.laps = lapsWanted || RACE.laps, lapsWanted ? newRace() : freeRide(); }
+  menuText(); const fresh = !S.rode; if (reroll) { reroll = false; if (WTH.change) setSky(4); } S.started = S.rode = true; document.activeElement?.blur?.(); document.body.classList.add('riding'); initAudio(); au?.c.resume?.(); if (TILT.want && TOUCH.on) { TILT.centre(); TILT.ask(); } else TILT.note(''); fillScreen(); if (fresh || RACE.dirty) RACE.laps = lapsWanted || RACE.laps, lapsWanted ? newRace() : freeRide(); }
 function toMenu() { if (!$('tune').hidden) toggleTune(); S.started = false; for (const k in keys) keys[k] = false; TOUCH.clear(); document.body.classList.remove('riding'); showTrack(0); menuText(); $('go').focus(); }
 function menuText() {      // a race in progress can be picked up again until something about it has changed
   if (!world) return; const go = $('go'), away = worldWanted !== MAP; RACE.dirty = S.rode && (lapsWanted ? !RACE.on || lapsWanted !== RACE.laps || BOTS.length !== wanted : RACE.on);
