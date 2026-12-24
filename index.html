@@ -1249,37 +1249,54 @@ function stepDust(dt) {
   pGeo.attributes.position.needsUpdate = pGeo.attributes.look.needsUpdate = true;
 }
 /* ---------- Sound, all synthesised ---------- */
-// The engine is a set of loops built one exhaust pulse at a time (a two-stroke fires every turn of the crank), at several
-// engine speeds, on and off the throttle. Playback crossfades between them, so the pipe keeps its own ring as the revs move.
-const BANDS = [1900, 3300, 5200, 7600, 10200], BANDS4 = [1500, 2600, 4200, 6200, 8600];
-// Balanced against measurements of real 250s: a deep thump at the firing rate, a scooped middle, and torn rasp on top.
-function engineLoop(sr, rpm, load) {
-  const per = sr * 60 / rpm, n = Math.round(1.8 * rpm / 60), len = Math.round(n * per), out = new Float32Array(len), pipe = clamp((rpm - 4600) / 3000, 0, 1);
-  const RING = load ? [[270, 0.5, 0.0062], [610, 0.16, 0.0036], [1550, 0.3 + 0.42 * pipe, 0.0016], [2700, 0.22 + 0.42 * pipe, 0.0012], [4300, 0.14 + 0.36 * pipe, 0.0009]] : [[210, 0.5, 0.010], [480, 0.2, 0.0075], [1250, 0.13, 0.0045], [2600, 0.07, 0.0025]];
-  const T = Math.round(sr * 0.045), hit = new Float32Array(T); for (let i = 0; i < T; i++) { const t = i / sr; for (let k = 0; k < RING.length; k++) { const [f, a, d] = RING[k]; hit[i] += a * Math.exp(-t / d) * Math.sin(6.2832 * f * t + k * 0.9); } hit[i] *= Math.min(1, t / 0.0003); }
-  const wide = per * 0.3, P = Math.round(per * 1.2), put = (i, v) => { out[((i % len) + len) % len] += v; }; let drift = 0, rasp = 0;
-  for (let c = 0; c < n; c++) {              // no two firings alike: stutter low down, ring-a-ding-ding when shut
-    drift = drift * 0.8 + (Math.random() - 0.5) * 0.35; const amp = (load ? (1 - (1 - pipe) * 0.42 * (c % 2)) * (0.85 + Math.random() * 0.3) : [1, 0.3, 0.65, 0.15][c % 4] * (0.6 + Math.random() * 0.6)) * (1 + drift), at = Math.round(c * per + (Math.random() - 0.5) * per * (load ? 0.05 : 0.09));
-    for (let i = -P; i < P; i++) put(at + i, (load ? 0.55 : 0.4) * amp * Math.exp(-((i / wide) ** 2)));
-    for (let i = 0; i < T; i++) { rasp = rasp * 0.3 + (Math.random() - 0.5); put(at + i, amp * (hit[i] + rasp * (load ? 0.34 + 0.5 * pipe : 0.2) * Math.exp(-i / (sr * 0.0021)))); } }
-  let m = 0, e = 0; for (const x of out) m += x / len; for (let i = 0; i < len; i++) { const x = (out[i] - m) * (load ? 1.35 : 0.9); out[i] = Math.tanh(x + 0.25 * x * x); e += out[i] * out[i]; } const k = (load ? 0.24 : 0.15) / Math.sqrt(e / len); for (let i = 0; i < len; i++) out[i] = clamp(out[i] * k, -1, 1); return out;
-}
-// A four-stroke fires every other turn, so it sounds an octave down. Shaped after recordings of 450s: nearly everything between
-// 100 and 500 Hz, a long hollow bark from the big pipe, very even firing, and little rasp; popping and burbling when shut
-function engineLoop4(sr, rpm, load) {
-  const per = sr * 120 / rpm, n = Math.max(12, Math.round(1.8 * rpm / 120)), len = Math.round(n * per), out = new Float32Array(len), hard = clamp((rpm - 2500) / 5000, 0, 1);
-  const RING = load ? [[135, 0.26, 0.014], [240, 0.62, 0.012], [400, 0.66, 0.009], [660, 0.24 + 0.1 * hard, 0.0055], [1150, 0.14 + 0.1 * hard, 0.003], [2300, 0.06 + 0.07 * hard, 0.0015]] : [[110, 0.4, 0.018], [205, 0.5, 0.014], [350, 0.26, 0.009], [820, 0.07, 0.004]];
-  const T = Math.round(sr * 0.09), hit = new Float32Array(T); for (let i = 0; i < T; i++) { const t = i / sr; for (let k = 0; k < RING.length; k++) { const [f, a, d] = RING[k]; hit[i] += a * Math.exp(-t / d) * Math.sin(6.2832 * f * t + k * 0.7); } hit[i] *= Math.min(1, t / 0.0008); }
-  const wide = Math.min(per * 0.16, sr * 0.004), P = Math.round(wide * 3), put = (i, v) => { out[((i % len) + len) % len] += v; }; let drift = 0, rasp = 0;
-  for (let c = 0; c < n; c++) {
-    drift = drift * 0.7 + (Math.random() - 0.5) * 0.12; const pop = !load && Math.random() < 0.12, amp = (load ? 0.94 + Math.random() * 0.12 : pop ? 1.5 : 0.5 + Math.random() * 0.4) * (1 + drift), at = Math.round(c * per + (Math.random() - 0.5) * per * (load ? 0.012 : 0.05));
-    for (let i = -P; i < P; i++) put(at + i, 0.2 * amp * Math.exp(-((i / wide) ** 2)));
-    for (let i = 0; i < T; i++) { rasp = rasp * 0.72 + (Math.random() - 0.5) * 0.5; put(at + i, amp * (hit[i] + rasp * (load ? 0.1 + 0.1 * hard : pop ? 0.35 : 0.06) * Math.exp(-i / (sr * 0.004)))); } }
-  let m = 0, e = 0; for (const x of out) m += x / len; for (let i = 0; i < len; i++) { const x = (out[i] - m) * (load ? 1.5 : 1); out[i] = Math.tanh(x + 0.2 * x * x); e += out[i] * out[i]; } const k = (load ? 0.26 : 0.15) / Math.sqrt(e / len); for (let i = 0; i < len; i++) out[i] = clamp(out[i] * k, -1, 1); return out;
+// Every engine is worked out live, bang by bang, from that bike's own revs and gas: a two-stroke fires every turn of the crank, a four-stroke every other.
+// Each bang goes down the pipe and back, off the ground, and through a tone set for closed or open gas and low or high revs. It runs on the browser's sound thread.
+// Tone: firings a second at the bottom of a pull, at the top and at idle; then seven bands from 70 Hz to 5.6 kHz and a level, in dB, for each state. Set by measuring how real engines are balanced
+const TONE = [{ f: [85, 155, 37], idle: [-16.4, -12.4, 22.2, 3, 1.8, 5.5, -5, -13.8], shut: [-23.9, -2.8, 22.1, -0.9, 3, 5.1, -3.7, -16.2], low: [-19.9, 13.6, -0.6, 2.8, 0.3, 4.5, -0.6, -13.9], high: [-3.5, 5.9, -15.9, 8.5, -1.4, 4.9, 1.5, -7.1] },
+  { f: [50, 84, 17], idle: [-25.3, 11, 20.7, -2.7, 0.9, 6.2, -2, -12.3], shut: [-24.5, 20.8, -4.9, -0.7, 0.1, 6.5, 6.2, -18.9], low: [-14.3, -20.4, 13.5, 3.9, 11, 2.3, 4, -10.8], high: [-2.6, -24.2, 8.6, 0.8, 10.4, 3.6, 4.8, -7.6] }];
+function engineCore(sr, TONE) {
+  const MID = [70, 165, 360, 700, 1420, 2800, 5600], WIDE = [0.8, 0.9, 1, 1, 1, 1, 0.7], TAU = 6.283185307, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), fall = s => Math.exp(-1 / (s * sr));
+  class Voice {
+    constructor(id) { this.id = id; this.four = 0; this.f = 36; this.load = 0; this.vol = 0; this.cut = 9000; this.want = { four: 0, f: 36, load: 0, vol: 0, cut: 9000 };
+      this.ph = Math.random(); this.span = 1; this.amp = 1; this.odd = 0; this.A = this.B = this.C = this.N = 0; this.hiss = 0; this.air = 0; this.drift = 0; this.sway = 0; this.dc = 0; this.dx = 0; this.lp = 0; this.lq = 0;
+      this.y1 = this.y2 = 0; this.smear = [0.0013, 0.0031, 0.0057, 0.0091].map(d => ({ b: new Float32Array(Math.round(d * sr * (1 + ((id * 0.61) % 1) * 0.1))), i: 0 })); this.pipe = new Float32Array(1024); this.at = 0; this.back = 0; this.z = new Float32Array(14); this.k = new Float32Array(35); this.size = 1 + ((id * 0.37) % 1 - 0.5) * 0.12; }      // no two bikes have quite the same pipe
+    tune() {      // the pipe's tone: from closed to open throttle, and up the revs
+      const T = TONE[this.four], u = clamp((this.f - T.f[0]) / (T.f[1] - T.f[0]), 0, 1), v = clamp((this.f - T.f[2]) / (T.f[0] - T.f[2]), 0, 1), g = this.load;
+      for (let b = 0; b < 8; b++) { const on = T.low[b] + (T.high[b] - T.low[b]) * u, off = T.idle[b] + (T.shut[b] - T.idle[b]) * v, d = off + (on - off) * g; if (b === 7) { this.make = 10 ** (d / 20); break; }
+        const w = TAU * MID[b] * this.size / sr, A = 10 ** (d / 40), al = Math.sin(w) / (2 * WIDE[b]), c = -2 * Math.cos(w), n = 1 / (1 + al / A), k = this.k, o = b * 5; k[o] = (1 + al * A) * n; k[o + 1] = c * n; k[o + 2] = (1 - al * A) * n; k[o + 3] = c * n; k[o + 4] = (1 - al / A) * n; } }
+    render(out, n) {
+      const w = this.want; if (this.vol < 1e-4 && w.vol < 1e-4) { this.f = w.f; this.load = w.load; this.four = w.four; return false; }
+      if (w.four !== this.four) { this.four = w.four; this.f = w.f; }
+      const ease = 1 - Math.exp(-n / (sr * 0.008)), four = this.four; this.load += (w.load - this.load) * (1 - Math.exp(-n / (sr * (w.load > this.load ? 0.022 : 0.012)))); this.f += (w.f - this.f) * ease; this.cut += (w.cut - this.cut) * ease; this.tune();
+      const load = this.load, f = this.f, vs = (w.vol - this.vol) / n, per = 1 / f, rough = 1 - load, z = this.z, k = this.k;
+      this.sway += (Math.random() - 0.5) * 0.09 - this.sway * 0.03; const pace = f * (1 + clamp(this.sway, -1, 1) * (0.05 + 0.07 * load)) / sr;      // the note is never quite steady
+      const dA = fall(per * (four ? 0.10 : 0.16)), dB = fall(0.00022), dC = fall(0.00035), dN = fall(per * (four ? 0.13 : 0.24)), len = Math.min(1000, Math.round(sr * (four ? 0.0078 : 0.0052) * this.size)), ring = (four ? 0.42 : 0.34) + 0.12 * load, kick = 1 + load * 0.9, lc = 1 - Math.exp(-TAU * Math.min(this.cut, sr * 0.45) / sr);
+      const boom = (four ? 84 + 84 * load : 118) * this.size, br = Math.exp(-1 / (sr * (four ? 0.026 - 0.012 * load : 0.013 - 0.007 * load))), b1 = 2 * br * Math.cos(TAU * boom / sr), b2 = br * br, bg = (four ? 0.0012 + 0.004 * load : 0.0012 * (1 - 0.88 * load)) * 44100 / sr * (1 - 0.55 * load), sg = four ? 0.52 : 0.58;      // the hollow ring of the pipe
+      const hp = four ? 0.991 : 0.984, snap = (four ? 0.5 : 0.6) * (0.25 + load), burst = (four ? 0.30 : 0.42) * (0.35 + 0.75 * load), wash = 0.004 + 0.006 * load;
+      for (let i = 0; i < n; i++) {
+        this.ph += pace * this.span;
+        if (this.ph >= 1) {      // bang
+          this.ph -= 1; this.odd++; this.drift = this.drift * 0.82 + (Math.random() - 0.5) * 0.3; const r = Math.random(); let a;
+          if (four) a = load > 0.5 ? 0.92 + r * 0.16 : r < 0.10 * rough ? 1.7 : 0.55 + r * 0.6;                       // even on the gas; pops and burbles off it
+          else a = load > 0.5 ? (0.80 + r * 0.36) * (this.odd & 1 ? 1 : 0.90) : r < 0.30 ? 0.30 : r > 0.90 ? 1.6 : 0.6 + r * 0.6;      // a two-stroke skips and rings when shut
+          a *= 1 + this.drift * (0.25 + 0.5 * rough); this.span = 1 + (Math.random() - 0.5) * (four ? 0.012 : 0.016) * (1 + 6 * rough); this.amp = a; this.A += a; this.B += a; this.C += a * snap; this.N = a * burst; }
+        const rnd = Math.random() * 2 - 1; this.hiss += (rnd - this.hiss) * 0.75; this.A *= dA; this.B *= dB; this.C *= dC; this.N *= dN;
+        let x = this.A - this.B + this.C * (1 + rnd * 0.5) + this.hiss * (this.N + wash);
+        const p = this.pipe, j = (this.at - len) & 1023; this.back += (p[j] - this.back) * 0.55; x -= this.back * ring; p[this.at] = x; this.at = (this.at + 1) & 1023;      // the wave runs down the pipe and back
+        const y = x - this.dx + hp * this.dc; this.dx = x; this.dc = y; const q = y * kick; x = q / (1 + Math.abs(q) * 0.55) + 0.10 * Math.min(q * q, 1.5) * load;
+        const bo = b1 * this.y1 - b2 * this.y2 + x * bg; this.y2 = this.y1; this.y1 = bo; x += bo;
+        for (const a of this.smear) { const h = a.b[a.i], u = x + sg * h; a.b[a.i] = u; x = h - sg * u; if (++a.i === a.b.length) a.i = 0; }      // off the bike, the ground and back: bangs run into each other
+        for (let b = 0; b < 7; b++) { const o = b * 5, s = b * 2, v = k[o] * x + z[s]; z[s] = k[o + 1] * x - k[o + 3] * v + z[s + 1]; z[s + 1] = k[o + 2] * x - k[o + 4] * v; x = v; }
+        x *= this.make; this.lp += (x - this.lp) * lc; this.lq += (this.lp - this.lq) * lc; this.vol += vs; out[i] = this.lq * this.vol; }
+      return true; } }
+  return Voice;
 }
 let au = null, muted = false;
 // What you hear (and see on the rev bar): the wheel spins up as it unloads over bumps, and lugs when it digs in or leans into a corner
 function stepRevs(dt, thr) {
+  E.gas = thr; if (RACE.on && RACE.t < 0 && ME.S.started && S.mode === 'ride') {      // held at the gate: the gas only revs the engine. The others blip theirs, more as the gate is about to drop
+    if (E === ME.E) E.gas = RACE.gas || 0; else { E.blip = (E.blip ?? Math.random()) - dt; if (E.blip < -0.16 - 0.3 * Math.random()) E.blip = 0.15 + Math.random() * (RACE.t > -1.2 ? 0.25 : 1.3); E.gas = E.blip < 0 ? 0.9 : 0; }
+    const m = MOTORS[E.b], up = m.idle + (m.up - m.idle) * 0.92 * E.gas; E.sing = damp(E.sing, up, E.gas ? 9 : 4.5, dt); return; }
   const ground = S.grounded && S.mode === 'ride'; E.wob = damp(E.wob, (Math.random() - 0.5) * 2, 7, dt);
   const spin = ground && E.shift <= 0 ? thr * (0.26 * clamp(1 - E.grip, -0.8, 1) + 0.12 * E.hit + 0.26 * E.wob * clamp(S.vel.length() / 12, 0.3, 1)) - 0.13 * clamp(Math.abs(S.roll) - 0.3, 0, 0.6) / 0.6 : 0;
   const to = clamp(E.rpm * (1 + spin) * (E.shift > 0 ? 0.8 : 1), MOTORS[E.b].low, MOTORS[E.b].max); E.sing = damp(E.sing, to, to > E.sing ? 24 : 16, dt);
@@ -1287,31 +1304,33 @@ function stepRevs(dt, thr) {
 function initAudio() {
   if (au) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
-    const c = new AC(), out = c.createGain(); out.gain.value = 0.5; out.connect(c.destination);
-    const eg = c.createGain(), lp = c.createBiquadFilter(); eg.gain.value = 0; lp.type = 'lowpass'; lp.Q.value = 0.8; lp.connect(eg).connect(out); const echo = c.createDelay(0.3), eg2 = c.createGain(), el = c.createBiquadFilter(); echo.delayTime.value = 0.085; eg2.gain.value = 0.13; el.type = 'lowpass'; el.frequency.value = 1400; eg.connect(echo).connect(el).connect(eg2).connect(out);
-    const engs = [[BANDS, engineLoop], [BANDS4, engineLoop4]].map(([bands, make]) => bands.flatMap((band, i) => [1, 0].map(load => { const data = make(c.sampleRate, band, load), bf = c.createBuffer(1, data.length, c.sampleRate), s = c.createBufferSource(), g = c.createGain(); bf.getChannelData(0).set(data); s.buffer = bf; s.loop = true; g.gain.value = 0; s.connect(g).connect(lp); s.start(); return { s, g, band, i, load }; })));
+    const c = new AC(), out = c.createGain(), guard = c.createDynamicsCompressor(); out.gain.value = 0; guard.threshold.value = -9; guard.knee.value = 8; guard.ratio.value = 8; guard.attack.value = 0.004; guard.release.value = 0.16; out.connect(guard).connect(c.destination);      // a full field of bikes must not crackle
+    const VO = PHONE ? 4 : 5, bus = c.createGain(), echo = c.createDelay(0.5), eg = c.createGain(), el = c.createBiquadFilter(), again = c.createGain(); el.type = 'lowpass'; el.frequency.value = 1700; bus.connect(out); bus.connect(echo).connect(el).connect(eg).connect(out); el.connect(again).connect(echo);      // off the hills, or round and round the stadium
+    const pans = Array.from({ length: VO }, () => { const p = c.createStereoPanner(); p.connect(bus); return p; }), tell = [];
+    const plain = () => { const Voice = engineCore(c.sampleRate, TONE), vs = pans.map((_, k) => new Voice(k)), n = c.createScriptProcessor(1024, 1, VO), sp = c.createChannelSplitter(VO); n.onaudioprocess = e => { for (let k = 0; k < VO; k++) { const o = e.outputBuffer.getChannelData(k); for (let q = 0; q < 1024; q += 128) vs[k].render(o.subarray(q, q + 128), 128); } }; n.connect(sp); pans.forEach((p, k) => sp.connect(p, k)); tell[0] = l => l.forEach((w, k) => Object.assign(vs[k].want, w)); au.keep = n; };      // older browsers
+    const live = async () => { const src = `${engineCore}\nconst TONE=${JSON.stringify(TONE)},Voice=engineCore(sampleRate,TONE);registerProcessor('engines',class extends AudioWorkletProcessor{constructor(o){super();this.v=Array.from({length:o.processorOptions.n},(_,k)=>new Voice(k));this.port.onmessage=e=>e.data.forEach((w,k)=>Object.assign(this.v[k].want,w))}process(_,out){this.v.forEach((v,k)=>{const o=out[k][0];if(!v.render(o,o.length))o.fill(0)});return true}})`, url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      await c.audioWorklet.addModule(url); const n = new AudioWorkletNode(c, 'engines', { numberOfInputs: 0, numberOfOutputs: VO, outputChannelCount: Array(VO).fill(1), processorOptions: { n: VO } }); pans.forEach((p, k) => n.connect(p, k)); tell[0] = l => n.port.postMessage(l); au.keep = n; };
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const loop = (type, f) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { b, g }; };
-    const buzz = engineLoop(c.sampleRate, 7600, 1), bb = c.createBuffer(1, buzz.length, c.sampleRate); bb.getChannelData(0).set(buzz);
-    const near = [0, 1, 2].map(i => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = bb; s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f).connect(g).connect(p).connect(out); s.start(0, i * 0.37); return { s, f, g, p }; });
-    au = { c, out, eg, lp, engs, near, load: 0, nb, rain: loop('highpass', 1500), wind: loop('bandpass', 500), dirt: loop('lowpass', 900) };
+    const grit = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), gd = grit.getChannelData(0); for (let k = 0; k < 260; k++) { const at = Math.random() * (gd.length - 2400) | 0, a = 0.25 + Math.random() ** 3 * 1.6, n = 300 + Math.random() * 1800 | 0; for (let i = 0; i < n; i++) gd[at + i] += (Math.random() * 2 - 1) * a * (1 - i / n) ** 2; }      // separate scuffs of dirt, not a steady hiss
+    const loop = (type, f, from = nb) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = from; s.loop = true; b.type = type; b.frequency.value = f; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { b, g }; };
+    au = { c, out, guard, pans, tell, VO, eg, again, echo, who: [], load: 0, nb, rain: loop('highpass', 1500), wind: loop('bandpass', 500), dirt: loop('lowpass', 420, grit) };
+    (c.audioWorklet && window.AudioWorkletNode ? live().catch(plain) : Promise.resolve().then(plain));
   } catch { au = null; }
 }
 function thud(vol, freq = 90, len = 0.35) { if (!au) return; if (S !== ME.S) { vol *= 0.7 * clamp(1 - S.pos.distanceTo(camera.position) / 70, 0, 1) ** 2; if (vol < 0.01) return; } const c = au.c, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), og = c.createGain(); s.buffer = au.nb; f.type = 'lowpass'; f.frequency.setValueAtTime(freq * 14, t); f.frequency.exponentialRampToValueAtTime(freq, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(28, t + len); og.gain.setValueAtTime(vol, t); og.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f).connect(g).connect(au.out); o.connect(og).connect(au.out); s.start(t); s.stop(t + len); o.start(t); o.stop(t + len); }
+// What one bike's engine is doing: firings a second, how open the gas is, how loud
+function voiceOf(b, bend, vol) { const e = b.E, four = e.b === 1 ? 1 : 0, ride = b.S.mode === 'ride', r = e.sing; return { four, f: (four ? r * 1.25 / 120 : Math.max(36, r * 0.92 / 60)) * bend, load: ride && e.shift <= 0 ? clamp(e.gas || 0, 0, 1) : 0, vol: vol * (four ? 1.25 : 1.9) * (ride ? 1 : 0.6), cut: 15000 }; }
 function stepAudio(dt, thr) {
   const v = S.vel.length(); if (S.mode !== 'ride') E.rpm = damp(E.rpm, MOTORS[E.b].idle, 3, dt); stepRevs(dt, thr); if (!au) return;
-  const t = au.c.currentTime, on = S.started && !muted, ride = S.mode === 'ride'; au.out.gain.setTargetAtTime(on ? 0.5 : 0, t, 0.05);
-  const want = ride && E.shift <= 0 ? thr : 0; au.load = damp(au.load, want, 30, dt); const four = E.b === 1, rpm = E.sing * (four ? 1 : 0.86), bands = four ? BANDS4 : BANDS;      // the two-stroke is pitched like the 250s it was measured against
-  let k = 0; while (k < bands.length - 2 && rpm > bands[k + 1]) k++; const x = clamp(Math.log(rpm / bands[k]) / Math.log(bands[k + 1] / bands[k]), 0, 1);
-  for (const e of au.engs[1 - E.b]) e.g.gain.setTargetAtTime(0, t, 0.015);
-  for (const e of au.engs[E.b]) { const w = e.i === k ? Math.cos(x * 1.5708) : e.i === k + 1 ? Math.sin(x * 1.5708) : 0; e.s.playbackRate.setTargetAtTime(rpm / e.band, t, 0.012); e.g.gain.setTargetAtTime(w * Math.sqrt(e.load ? au.load : 1 - au.load), t, 0.015); }
-  if (four) { au.lp.frequency.setTargetAtTime(800 + rpm * 0.1 + au.load * (900 + rpm * 0.35), t, 0.03); au.eg.gain.setTargetAtTime(ride ? 0.34 + au.load * 0.3 : 0.22, t, 0.03); }
-  else { const pipe = smooth(5400, 7000, rpm); au.lp.frequency.setTargetAtTime(1300 + rpm * 0.12 + au.load * (1500 + pipe * 6500), t, 0.02); au.eg.gain.setTargetAtTime(ride ? 0.3 + au.load * (0.22 + pipe * 0.3) : 0.2, t, 0.03); }   // muffled below the powerband, wide open on it
-  const dist = b => b.S.pos.distanceTo(camera.position), close = [...BOTS].sort((a, b) => dist(a) - dist(b));
-  au.near.forEach((n, i) => { const b = close[i], d = b ? dist(b) : 1e3; if (d > 220) return n.g.gain.setTargetAtTime(0, t, 0.08); tA.subVectors(b.S.pos, camera.position).divideScalar(d || 1); const away = tB.subVectors(b.S.vel, S.vel).dot(tA);      // pitch drops as they go past
-    n.s.playbackRate.setTargetAtTime(b.E.sing * (0.83 + b.S.bot.n * 0.012) / 7600 * clamp(343 / (343 + away * 1.5), 0.8, 1.25), t, 0.03); n.f.frequency.setTargetAtTime(900 + 6500 / (1 + d / 18), t, 0.05); n.g.gain.setTargetAtTime((b.S.mode === 'ride' ? 0.25 + b.inp.thr * 0.45 : 0.1) / (1 + d / 7), t, 0.05);
-    n.p.pan.setTargetAtTime(clamp(tA.dot(tB.set(1, 0, 0).applyQuaternion(camera.quaternion)), -1, 1) * 0.7, t, 0.05); });
-  au.wind.g.gain.setTargetAtTime(clamp(v / 60, 0, 0.8) ** 2 * 0.7, t, 0.1); au.wind.b.frequency.setTargetAtTime(350 + v * 16, t, 0.1); au.dirt.g.gain.setTargetAtTime(S.grounded && S.mode === 'ride' ? clamp(v / 80 + S.slip / 26, 0, 0.45) : 0, t, 0.05);
+  const t = au.c.currentTime, on = S.started && !muted; au.out.gain.setTargetAtTime(on ? 0.5 : 0, t, 0.05);
+  // The nearest bikes each get an engine of their own, as in MCM2: as loud as yours up to 15 m from the camera, fading with distance after that and gone by 150 m
+  const wide = MAP === 2; au.eg.gain.setTargetAtTime(wide ? 0.26 : 0.1, t, 0.1); au.again.gain.setTargetAtTime(wide ? 0.42 : 0, t, 0.1); au.echo.delayTime.setTargetAtTime(wide ? 0.13 : 0.085, t, 0.1);
+  const dist = b => b.S.pos.distanceTo(camera.position), near = BOTS.filter(b => dist(b) < 150).sort((a, b) => dist(a) - dist(b)).slice(0, au.VO - 1); au.who = au.who.map(b => near.includes(b) ? b : null); for (const b of near) if (!au.who.includes(b)) { let k = 0; while (au.who[k]) k++; au.who[k] = b; }      // a bike keeps its engine while it is in earshot
+  const list = [voiceOf(ME, 1, 1)]; for (let k = 0; k < au.VO - 1; k++) { const b = au.who[k]; if (!b) { list.push({ vol: 0 }); continue; } const d = dist(b); tA.subVectors(b.S.pos, camera.position).divideScalar(d || 1);
+    const away = tB.subVectors(b.S.vel, ME.S.vel).dot(tA), w = voiceOf(b, clamp(343 / (343 + away), 0.8, 1.25) * (0.965 + b.S.bot.n * 0.01), Math.min(1, 15 / d) * smooth(150, 110, d) * 0.62); w.cut = 1200 + 13000 / (1 + Math.max(0, d - 6) / 22); list.push(w);      // pitch falls as they go past
+    au.pans[k + 1].pan.setTargetAtTime(clamp(tA.dot(tB.set(1, 0, 0).applyQuaternion(camera.quaternion)), -1, 1) * 0.8 * smooth(1, 7, d), t, 0.05); }
+  au.tell[0]?.(list);
+  au.wind.g.gain.setTargetAtTime(clamp((v - 12) / 48, 0, 0.8) ** 2 * 0.16, t, 0.1); au.wind.b.frequency.setTargetAtTime(180 + v * 5, t, 0.1); au.dirt.g.gain.setTargetAtTime(S.grounded && S.mode === 'ride' ? clamp((Math.abs(S.slip) - 5) / 22, 0, 0.5) * clamp(v / 8, 0, 1) : 0, t, 0.05);
 }
 
 /* ---------- Input ---------- */
@@ -1937,7 +1956,7 @@ function stepRider(dt) {
   }
 }
 function frame(dt) {
-  time += dt; if (S.started) { readInput(dt); if (RACE.on && RACE.t < 0) Object.assign(inp, { thr: 0, brk: 0, steer: 0, lean: 0, slide: false, load: false }); } else Object.assign(inp, { thr: 0, brk: 0, steer: 0, lean: 0, slide: false, load: false, trick: null });
+  time += dt; if (S.started) { readInput(dt); RACE.gas = inp.thr; if (RACE.on && RACE.t < 0) Object.assign(inp, { thr: 0, brk: 0, steer: 0, lean: 0, slide: false, load: false }); } else Object.assign(inp, { thr: 0, brk: 0, steer: 0, lean: 0, slide: false, load: false, trick: null });
   const paused = !S.started && S.vel.lengthSq() > 1 || !S.started && S.mode === 'crash';
   if (!paused) {
     if (S.started || !S.rode) for (const b of BOTS) { use(b); if (ME.S.started && !(RACE.on && RACE.t < 0)) think(dt); else Object.assign(inp, { thr: 0, brk: 0, steer: 0, lean: 0, trick: null }); stepRider(dt); stepRevs(dt, inp.thr); }
@@ -2025,7 +2044,7 @@ setTimeout(async () => {   // let the menu paint before the heavy work
     drawnN++; if (now - tick >= 500) { $('fps').textContent = Math.round(drawnN * 1000 / (now - tick)) + ' fps'; tick = now; drawnN = 0; }      // counted over half a second
     if (window.moto.autoRes && S.started && ms < 200) { seen++; if (seen > 0) slow += ms; if (seen >= 120) { const pr = renderer.getPixelRatio(); const avg = slow / seen, low = avg > 20 ? 0.8 : 1.1; if (avg > 17.4 && pr > low) { renderer.setPixelRatio(Math.max(low, pr * (avg > 20 ? 0.87 : 0.94))); resize(); } seen = slow = 0; } } if (!window.moto.hold) frame(dt); BOOTH.draw(dt); POST.render(); });
 }, 30);
-window.moto = { slabAt, STRAW, FIELDS, trackRut, get WEAR() { return WEAR; }, BOOTH, RIDERS, FIELD, get mine() { return mine; }, FLY, PICKS, WORLDS, chooseTrack, get ready() { return world && worldWanted === MAP; }, scene, TYRES, TOUCH, TILT, updateLOD, FIELDS, WX, sunAt, weather, W: WTH, setTime, setSky, POST, RACE, GATES, newRace, standings, ME, BOTS, setBots, LINE, get audio() { return au; }, S, E, engineLoop, engineLoop4, BANDS, torqueAt, MOTORS, setBike, TUNE, J, keys, frame, respawn, groundAt, renderer, camera, solids, get KICKERS() { return KICKERS; }, get MAP() { return MAP; }, H, setWorld, bike, autoRes: true, hold: false };   // poke at it from the console
+window.moto = { slabAt, STRAW, FIELDS, trackRut, get WEAR() { return WEAR; }, BOOTH, RIDERS, FIELD, get mine() { return mine; }, FLY, PICKS, WORLDS, chooseTrack, get ready() { return world && worldWanted === MAP; }, scene, TYRES, TOUCH, TILT, updateLOD, FIELDS, WX, sunAt, weather, W: WTH, setTime, setSky, POST, RACE, GATES, newRace, standings, ME, BOTS, setBots, LINE, get audio() { return au; }, S, E, torqueAt, MOTORS, setBike, TUNE, J, keys, frame, respawn, groundAt, renderer, camera, solids, get KICKERS() { return KICKERS; }, get MAP() { return MAP; }, H, setWorld, bike, autoRes: true, hold: false };   // poke at it from the console
 </script>
 </body>
 </html>
