@@ -27,6 +27,8 @@ body.riding #hud{opacity:1}
 #map{position:absolute;right:24px;top:20px;width:150px;height:150px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 12px #2b0f0480}
 #fps{position:absolute;right:188px;top:24px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 #hint{position:absolute;left:28px;bottom:22px;font-size:17px}
+#togo{position:absolute;left:36px;bottom:60px;width:150px;padding-top:138px;text-align:center;font-weight:900;font-size:24px;line-height:1;font-variant-numeric:tabular-nums}#togo[hidden]{display:none}
+body.touch #togo{left:35%;bottom:auto;top:calc(var(--st) + 6px);width:96px;margin-left:-48px;padding-top:88px;font-size:18px}@media(max-width:600px){body.touch #togo{left:50%;top:calc(var(--st) + 112px);width:84px;margin-left:-42px;padding-top:76px}}
 #menu{--ink:#2a0d04;--sun:#ffd24a;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);transition:opacity .35s}
 body.riding #menu{opacity:0;pointer-events:none;visibility:hidden}
 #still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}#still.on{opacity:1;transition-duration:.12s}
@@ -43,7 +45,7 @@ h1{margin:0;font-weight:900;font-size:clamp(26px,2.6vw,38px);line-height:1}
 #card.fwd{animation:fwd .32s cubic-bezier(.2,.8,.3,1)}#card.back{animation:back .32s cubic-bezier(.2,.8,.3,1)}@keyframes fwd{from{opacity:0;transform:translateX(60px)}}@keyframes back{from{opacity:0;transform:translateX(-60px)}}
 #panel{position:relative;display:flex;flex-direction:column;min-height:0;background:#2a0d04e8}
 #tabs{display:flex;gap:4px;padding:18px 20px 0}#tabs button{flex:1;padding:12px 8px;font-size:21px;background:none;color:#ffe3c4;border-radius:6px 6px 0 0;border-bottom:3px solid #ffffff2e}#tabs button:hover{color:#fff;background:#ffffff14}#tabs [aria-selected=true]{color:var(--sun);border-color:var(--sun)}
-.page{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 12px}.page[hidden]{display:none}
+.page{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 12px}.page[hidden],.pick[hidden]{display:none}
 .page h3{margin:12px 0 2px;font-weight:700;font-size:17px;line-height:1.2;color:#ffe3c4}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.25fr) 40px;align-items:center;min-height:44px;flex:none;border-radius:6px;padding-left:12px;cursor:default;outline:0}
 .pick:hover{background:#ffffff14}.pick:focus{background:#ffffff1f}.pick:focus-visible{box-shadow:inset 0 0 0 2px var(--sun)}
@@ -119,6 +121,7 @@ body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}
   <div id="air"></div><div id="toast" role="status"></div>
   <div id="speed"><b id="kmh">0</b>km/h, gear <span id="gear">1</span><div id="revs"><i></i></div></div>
   <div id="fps"></div>
+  <div id="togo" hidden></div>
   <div id="hint">Esc menu · R reset · C camera · M sound · P fps · ~ tuning</div>
 </div>
 <div id="touch" aria-hidden="true"><div id="stick"><i></i></div></div>
@@ -147,7 +150,7 @@ body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}
       <div id="booth"><canvas aria-hidden="true"></canvas><p></p></div>
     </div>
     <div id="p-set" class="page" role="tabpanel" aria-labelledby="t-set" hidden>
-      <p id="home" hidden>For full screen on an iPhone: tap Share, then Add to Home Screen, and open the game from there.</p><h3>Game</h3><div id="gfx" class="pick"></div><div id="sound" class="pick"></div><div id="count" class="pick"></div><div id="steer" class="pick"></div><p id="tilt-note" class="t-only"></p><div id="keys" class="pick"></div><button id="open-tune" class="t-only" type="button">Tuning sliders</button>
+      <p id="home" hidden>For full screen on an iPhone: tap Share, then Add to Home Screen, and open the game from there.</p><h3>Game</h3><div id="gfx" class="pick"></div><div id="sound" class="pick"></div><div id="count" class="pick"></div><div id="full" class="pick"></div><div id="steer" class="pick"></div><p id="tilt-note" class="t-only"></p><div id="keys" class="pick"></div><button id="open-tune" class="t-only" type="button">Tuning sliders</button>
       <h3>Controls</h3>
       <dl class="controls t-only">
         <dt>Left thumb</dt><dd>Sideways steers, up a jump scrubs, in the air whips. Up leans forward, down leans back. With Steering on Tilt, turn the phone like handlebars instead of going sideways</dd>
@@ -161,6 +164,7 @@ body.touch .pick{min-height:46px}body.touch .pick button{width:44px;height:46px}
         <dt>Shift</dt><dd>Hold to load the suspension, release to pop</dd>
         <dt>Q E F G X</dt><dd>Hold in the air: superman, can-can, heel clicker, no hander, nac-nac. Let go before you land!</dd>
         <dt>R / C / M / P</dt><dd>Reset, camera, sound, fps counter</dd>
+        <dt>V</dt><dd>Full screen</dd>
         <dt>Esc / ~</dt><dd>This menu / tuning sliders</dd>
       </dl>
     </div>
@@ -230,9 +234,9 @@ function noise(x, y) {
 }
 
 /* ---------- World: one height grid drives both the mesh and the physics ---------- */
-let HALF = 1200, CELL = 3, WIDE = 7, PULL = 1; const N = 800, W = N + 1, RIM = 95, CANNON_AT = 1172;
-const H = new Float32Array(W * W), DIRT = new Float32Array(W * W);
-const rimDist = (x, z) => Math.pow(x ** 4 + z ** 4, 0.25);
+let HALF = 1200, CELL = 3, WIDE = 7, PULL = 1, N = 800, W = N + 1; const MOST = 1001 ** 2, RIM = 95, CANNON_AT = 1172;      // the desert has more squares than the rest, of the same size; MOST is room for any of them
+const H = new Float32Array(MOST), DIRT = new Float32Array(MOST);
+const rimDist = (x, z) => Math.pow(x ** 4 + z ** 4, 0.25) - Math.max(0, HALF - 1200);      // how far out, counted so the edge is at the same figure on every open map
 
 const DESERT = {}, FOREST = {}, STADIUM = {};      // the two maps: a desert, and a wooded valley under a snowy mountain
 DESERT.mesas = [[700,-500,95,62],[-760,-600,115,78],[-150,790,80,50],[770,600,105,68],[250,-640,72,46],[-830,560,90,58],[40,-900,60,40]];
@@ -248,16 +252,30 @@ FOREST.mesas = []; FOREST.park = { x: 180, z: -205, r: 88, h: 5 };
 FOREST.kickers = [[125,-255,0,20,6,7,14,26],[238,-165,180,17,5,6,3,22],[140,-140,90,18,6,7,8,22],[430,620,270,26,9,9,28,42],[40,-60,20,24,8,8,22,36],[-640,-640,40,26,9,9,28,40]];
 FOREST.track = [[0,-480],[200,-505],[410,-440],[545,-265],[470,-60],[505,130],[345,275],[190,215],[50,330],[-20,520],[-160,660],[-390,722],[-600,640],[-700,430],[-610,215],[-420,150],[-250,190],[-130,60],[-225,-90],[-375,-165],[-475,-270],[-475,-400],[-360,-485],[-190,-430]];
 FOREST.hills = [[-420,430,50,720,128],[650,560,20,420,62],[-720,-680,20,360,48],[720,-640,20,340,40]];
-Object.assign(DESERT, { name: 'Desert', about: 'Open hills and big doubles under the mesas.', rise: 54, view: 0.4375 }); Object.assign(FOREST, { name: 'Forest', about: 'Through the woods, then up past the snow line.', rise: 114, view: 0.4375 });      // for the menu; view is where on the lap its picture was taken
+Object.assign(DESERT, { half: 1500, squares: 1000, name: 'Desert', about: 'Open hills and big doubles under the mesas.', rise: 54, view: 0.4375 }); Object.assign(FOREST, { name: 'Forest', about: 'Through the woods, then up past the snow line.', rise: 114, view: 0.4375 });      // for the menu; view is where on the lap its picture was taken
 // Supercross: four lanes and a way back, on a floor small enough for ruts to be real shapes in the ground
 const LANES = [-24, -8, 8, 24], turn = (x, z, from, to) => Array.from({ length: 9 }, (_, i) => { const a = (from + (to - from) * i / 8) * Math.PI / 180; return [x + Math.cos(a) * 8, z + Math.sin(a) * 8]; }), along = (z, ...xs) => xs.map(x => [x, z]);
 Object.assign(STADIUM, { name: 'Supercross', about: 'Whoops, a rhythm lane and a triple, with deep ruts in every corner.', rise: 2, view: 0.09, mesas: [], kickers: [], park: { x: 0, z: 0, r: 0, h: 0 }, half: 80, pull: 0.8, wide: 3.3, x: 72, z: 38,
   track: [...along(-24, -28, -8, 12, 32, 46), ...turn(56, -16, -90, 90), ...along(-8, 44, 24, 4, -16, -30), ...turn(-40, 0, -90, -270), ...along(8, -28, -8, 12, 32, 44), ...turn(56, 16, -90, 90), ...along(24, 44, 24, 4, -16, -36), ...turn(-54, 16, 90, 180), [-62, 8], [-62, 0], [-62, -8], ...turn(-54, -16, 180, 270), [-44, -24]],
   // where it starts, which way it runs, then rise, top, fall and height
   jumps: [[14, -24, 5, 7, 8, 1.5, 1], ...Array.from({ length: 11 }, (_, i) => [46 - i * 3.8, -8, 1.9, 0, 1.9, 0.5]), [-6, -8, 5, 6, 8, 1.6, 1], ...Array.from({ length: 8 }, (_, i) => [-30 + i * 8.5, 8, 3.4, 0.6, 3.6, i % 3 ? 0.95 : 1.15]), [44, 24, 6.5, 0.8, 3.4, 1.9, 1], [31.5, 24, 3, 0.6, 3.2, 1.3], [22.5, 24, 3.6, 1.4, 9, 1.8], [-8, 24, 6, 8, 9, 1.9, 1], [-62, 6, 3, 1, 4, 0.7]] });
-const SNOW = 64, WORLDS = [DESERT, FOREST, STADIUM], TD = new Float32Array(W * W), LANE = new Float32Array(W * W * 4);      // height of the snow line; distance to the track, near it
-let MAP = 0, MESAS, PARK, KICKERS, TRACK; const BIOME = { value: 0 }, CARVE = { value: 0 }, DROP = new Float32Array(W * W);      // DROP: how far the drawn ground sinks to make room for a carved rut
-function pickWorld(n) { MAP = n; BIOME.value = n ? 1 : 0; const w = WORLDS[n]; HALF = w.half || 1200; CELL = 2 * HALF / N; WIDE = w.wide || 7; PULL = w.pull || 1; CARVE.value = n === 2 ? 1 : 0; MESAS = w.mesas; PARK = w.park; KICKERS = w.kickers; TRACK = w.curve ||= new THREE.CatmullRomCurve3(w.track.map(p => v3(p[0], 0, p[1])), true, 'centripetal'); }
+// Baja: a checkpoint race over the same desert, through the hill country in its west. No track to follow: ride from gate to gate any way you like
+const BAJA = { name: 'Baja', about: 'Open desert, no track. Follow the arrow, and judge your jumps.', rise: 71, view: 0.0485, land: 0, gates: [[-1120,60],[-1190,-230],[-1110,-580],[-830,-830],[-490,-780],[-480,-440],[-790,-250],[-760,90],[-700,370],[-560,620],[-700,870],[-1000,920],[-1170,680],[-1060,370]],
+  // rough ground across the straight way: after which gate, how many metres on, what, then its sizes. All of it can be ridden slowly, or gone round
+  rough: [[0,70,'ridges',3,44,6.5],[1,75,'wash',6.5],[1,190,'wash',7.5],[2,70,'shelf',11],[3,75,'ridges',4,46,7],[4,90,'double',7,10],[5,80,'shelf',12],[6,95,'wash',7],[7,70,'ridges',3,42,6],[8,80,'double',8,9],[9,70,'ridges',3,48,7.5],[10,75,'shelf',12],[11,80,'wash',7.5],[11,170,'double',6,9],[12,75,'ridges',4,43,6.5],[13,90,'shelf',10]] };
+// Each is a cross-section, along the way: a length, and a height at each metre of it. A jump that is too long comes down on the next face, one too short on the near bank
+const climb = (u, up, h) => h * clamp(u / up, 0, 1) ** 1.35, hump = (u, up, dn, h) => u < 0 || u > up + dn ? 0 : u < up ? climb(u, up, h) : h * (1 - smooth(up, up + dn, u));
+const ROUGH = {
+  ridges: (n, gap, h) => [n * gap, u => { let y = 0; for (let k = 0; k < n; k++) y = Math.max(y, hump(u - k * gap, 15, 18, h * (k % 2 ? 1.12 : 0.94))); return y; }],      // ridges in a row, closer than a flat-out jump
+  double: (a, b) => [84, u => Math.max(hump(u, 16, 18, a), hump(u - 40, 18, 24, b))],                                                      // a hill, then a taller one behind it
+  wash: d => [48, u => u < 9 ? climb(u, 9, 1.5) : u < 26 ? lerp(1.5, -d, smooth(9, 26, u)) : u < 32 ? -d : lerp(-d, 0, smooth(32, 46, u))],      // a dry stream bed: clear it or ride through
+  shelf: h => [138, u => u < 62 ? h * smooth(0, 62, u) + climb(u - 48, 14, 1.4) : u < 86 ? lerp(h + 1.4, 0, smooth(62, 86, u)) : hump(u - 98, 14, 24, 5.5)],      // a long climb, a drop, and a bank to hit for whoever flies past the landing
+};
+const courseOf = w => w.curve ||= new THREE.CatmullRomCurve3((w.gates || w.track).map(p => v3(p[0], 0, p[1])), true, 'centripetal');
+const SNOW = 64, WORLDS = [DESERT, FOREST, STADIUM, BAJA], ORDER = [3, 0, 1, 2], TD = new Float32Array(MOST), LANE = new Float32Array(MOST * 4);      // height of the snow line; the menu's order, first the default (saved records and pictures go by the place in WORLDS, so leave that alone); distance to the track, near it
+let MAP = 0, CUR = 0, MESAS, PARK, KICKERS, TRACK; const BIOME = { value: 0 }, CARVE = { value: 0 }, DROP = new Float32Array(MOST);      // DROP: how far the drawn ground sinks to make room for a carved rut
+let WILD = null;
+function pickWorld(n) { CUR = n; n = WORLDS[n].land ?? n; MAP = n; BIOME.value = n ? 1 : 0; const w = WORLDS[n]; WILD ||= wildLand(); HALF = w.half || 1200; N = w.squares || 800; W = N + 1; CELL = 2 * HALF / N; WIDE = w.wide || 7; PULL = w.pull || 1; CARVE.value = n === 2 ? 1 : 0; MESAS = w.mesas; PARK = w.park; KICKERS = w.kickers; TRACK = courseOf(w); }
 const snowAt = (x, z, h) => MAP ? smooth(-8, 8, h - SNOW + noise(x / 30, z / 30) * 8) : 0;
 const woodAt = (x, z) => smooth(-0.42, 0.06, noise(x / 140 + 33, z / 140) + noise(x / 45, z / 45 + 12) * 0.4);      // thick woods, and clearings between
 
@@ -269,10 +287,24 @@ function forestHeight(x, z) {
   return h;
 }
 
+// The hill country: how much of it there is at each place, on a coarse grid. All of the west, but none near the track, the freestyle park or the big jumps, which keep their own ground
+function wildLand() {
+  const n = 76, g = new Float32Array((n + 1) ** 2), P = courseOf(DESERT).getSpacedPoints(400);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * 40 - 1520, z = j * 40 - 1520; let d = 1e9, k = 1e9; for (const p of P) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); for (const q of DESERT.kickers) k = Math.min(k, Math.hypot(q[0] - x, q[1] - z)); g[j * (n + 1) + i] = smooth(60, 170, d) * smooth(70, 150, k) * smooth(220, 330, Math.hypot(x - DESERT.park.x, z - DESERT.park.z)) * smooth(140, -120, x); }
+  return (x, z) => { const a = clamp((x + 1520) / 40, 0, n - 1e-3), b = clamp((z + 1520) / 40, 0, n - 1e-3), i = a | 0, j = b | 0, q = j * (n + 1) + i; return lerp(lerp(g[q], g[q + 1], a - i), lerp(g[q + n + 1], g[q + n + 2], a - i), b - j); };
+}
+const chance = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+function wildHills(x, z) {      // round hills and long ridges, one to a patch, each its own size and lie, with rollers in between to jump
+  const G = 140, px = x + noise(x / 60, z / 60 + 20) * 12, pz = z + noise(x / 60 + 40, z / 60) * 12, I = Math.floor(px / G), J = Math.floor(pz / G); let sum = 0;
+  for (let i = I - 2; i <= I + 2; i++) for (let j = J - 2; j <= J + 2; j++) { if (chance(i, j, 7) < 0.2) continue; const big = chance(i, j, 1), R = 62 + big * 88, long = 1 + chance(i, j, 2) ** 2 * 1.1, a = chance(i, j, 3) * 3.1416, dx = px - (i + 0.2 + 0.6 * chance(i, j, 4)) * G, dz = pz - (j + 0.2 + 0.6 * chance(i, j, 5)) * G, u = (dx * Math.cos(a) + dz * Math.sin(a)) / (R * long), v = (dz * Math.cos(a) - dx * Math.sin(a)) / R, d = u * u + v * v;
+    if (d < 1) sum += (R * (0.2 + 0.16 * chance(i, j, 6)) * (1 - d) ** 2 * (1 + 0.9 * d)) ** 3; }
+  return Math.cbrt(sum) + noise(x / 34 + 7, z / 34) * 1.3 * smooth(-0.3, 0.3, noise(x / 120, z / 120 + 9)) + noise(x / 13, z / 13) * 0.2;
+}
 function baseHeight(x, z) {
   if (MAP) return forestHeight(x, z);
   const wx = x + noise(x / 170, z / 170 + 9) * 40, wz = z + noise(x / 170 + 31, z / 170) * 40;
   let h = noise(wx / 210, wz / 210) * 27 + noise(wx / 95 + 50, wz / 95) * 11 + noise(x / 38, z / 38 + 80) * 1.7 + noise(x / 13, z / 13) * 0.22;
+  const m = WILD(x, z); if (m > 0) h = lerp(h, noise(wx / 230, wz / 230) * 12 + wildHills(x, z), m);
   for (const [mx, mz, r, mh] of MESAS) {
     const d = Math.hypot(x - mx, z - mz); if (d > r + 90) continue;
     const e = d + noise(x / 32, z / 32) * 15;
@@ -383,6 +415,19 @@ function buildHeights() {
     const pd = Math.hypot(x - PARK.x, z - PARK.z);
     if (pd < PARK.r + 70) h = lerp(parkH + noise(x / 50, z / 50) * 0.8, h, smooth(PARK.r * 0.75, PARK.r + 70, pd));
     H[j * W + i] = h;
+  }
+  if (MAP === 0) for (const [k, [gx, gz]] of BAJA.gates.entries()) { const R = k ? 30 : 44, base = groundAt(gx, gz); for (let j = Math.floor((gz - R + HALF) / CELL); j <= (gz + R + HALF) / CELL; j++) for (let i = Math.floor((gx - R + HALF) / CELL); i <= (gx + R + HALF) / CELL; i++) { const q = j * W + i; H[q] = lerp(base, H[q], smooth(R * 0.3, R, Math.hypot(i * CELL - HALF - gx, j * CELL - HALF - gz))); } }      // level ground under each Baja gate, most at the start
+  if (MAP === 0) {      // the straightest way in Baja is a pass, with no drop too steep to ride; the hills keep their faces either side. It leaves the track alone
+    const way = courseOf(BAJA), n = Math.round(way.getLength() / 3), P = way.getSpacedPoints(n).slice(0, n), D = new Map(), T = courseOf(DESERT).getSpacedPoints(900), at = i => (i % n + n) % n; let h = P.map(p => groundAt(p.x, p.z)); for (let k = 0; k < 2; k++) h = h.map((_, i) => { let t = 0; for (let q = -8; q <= 8; q++) t += h[at(i + q)]; return t / 17; });
+    P.forEach((p, k) => { let near = 1e9; for (const t of T) near = Math.min(near, Math.hypot(t.x - p.x, t.z - p.z)); const w = smooth(26, 75, near); if (!w) return; const a = Math.round((p.x + HALF) / CELL), b = Math.round((p.z + HALF) / CELL); for (let j = b - 10; j <= b + 10; j++) for (let i = a - 10; i <= a + 10; i++) { const d = Math.hypot(i * CELL - HALF - p.x, j * CELL - HALF - p.z), q = j * W + i, o = D.get(q); if (d < 29 && (!o || d < o[0])) D.set(q, [d, h[k], w]); } });
+    for (const [q, [d, y, w]] of D) H[q] = lerp(H[q], y + noise(q % W / 12, (q / W | 0) / 12) * 0.45, w * (1 - smooth(5, 29, d)));
+    // then the rough ground, 50 m each side of the way and dying out by 75
+    const R = 25, far = new Float32Array(W * W).fill(1e9), by = new Int32Array(W * W); P.forEach((p, k) => { const a = Math.round((p.x + HALF) / CELL), b = Math.round((p.z + HALF) / CELL); for (let j = Math.max(0, b - R); j <= Math.min(N, b + R); j++) for (let i = Math.max(0, a - R); i <= Math.min(N, a + R); i++) { const d = (i * CELL - HALF - p.x) ** 2 + (j * CELL - HALF - p.z) ** 2, q = j * W + i; if (d < far[q]) { far[q] = d; by[q] = k; } } });
+    const set = BAJA.rough.map(([g, from, kind, ...v]) => { const [gx, gz] = BAJA.gates[g]; let b = 0, bd = 1e9; P.forEach((p, k) => { const d = Math.hypot(p.x - gx, p.z - gz); if (d < bd) { bd = d; b = k; } }); return [b * 3 + from, ...ROUGH[kind](...v)]; });
+    // what it adds at each step of the way, kept to a climb that can be ridden from a standstill whatever hill is under it
+    const add = new Float32Array(n), base = P.map(p => groundAt(p.x, p.z)); for (const [from, len, f] of set) for (let k = Math.ceil(from / 3); k * 3 < from + len; k++) add[at(k)] = f(k * 3 - from); for (let k = 1; k < n * 2; k++) { const i = at(k), j = at(k - 1); add[i] = Math.min(add[i], base[j] + add[j] + 3 * 0.45 - base[i]); }
+    for (let q = 0; q < W * W; q++) if (far[q] < 5625) { const k = by[q], p = P[k], a = P[at(k - 1)], b = P[at(k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), dx = q % W * CELL - HALF - p.x, dz = (q / W | 0) * CELL - HALF - p.z, lat = (dx * (b.z - a.z) - dz * (b.x - a.x)) / l, y = k + ((dx * (b.x - a.x) + dz * (b.z - a.z)) / l + noise(lat / 24, k / 40) * 5) / 3, i = Math.floor(y);
+      H[q] += lerp(add[at(i)], add[at(i + 1)], y - i) * (1 - smooth(50, 75, Math.abs(lat))) * (1 + noise(lat / 17, k / 40 + 40) * 0.18); }
   }
   // The track: smooth the ground under it, then add jumps and berms
   const len = TRACK.getLength(), M = Math.round(len / 1.5), pts = TRACK.getSpacedPoints(M).slice(0, M);
@@ -849,10 +894,10 @@ const propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
 const trackside = (lo, hi) => () => { const a = LINE[rnd() * LINE.length | 0], o = (lo + rnd() * (hi - lo)) * (rnd() < 0.5 ? -1 : 1); return [a.x + a.tz * o, a.z - a.tx * o]; };
 function scatter(kinds, mat, count, place, shadow = true, where, reach = 0) {   // instanced, split in sectors so it can be culled. kinds: one shape, or several to mix, each with a far shape and perhaps a near one. reach: how far off they are still drawn
-  const sectors = new Map(), q = new THREE.Quaternion(), e = new THREE.Euler(), many = Array.isArray(kinds), near = many && kinds.map(() => []), [nm, fm] = [mat].flat().length > 1 ? mat : [mat, mat];
+  const E = MAP === 2 ? 1200 : HALF, sectors = new Map(), q = new THREE.Quaternion(), e = new THREE.Euler(), many = Array.isArray(kinds), near = many && kinds.map(() => []), [nm, fm] = [mat].flat().length > 1 ? mat : [mat, mat]; if (!where) count = Math.round(count * (E / 1200) ** 2);
   for (let tries = 0, n = 0; n < count && tries < count * 8; tries++) {
-    const [x, z] = where ? where() : [(rnd() * 2 - 1) * 1120, (rnd() * 2 - 1) * 1120], s = place(x, z); if (!s) continue; n++;
-    const S = reach ? 200 : 400, patch = many && !kinds[0].near, X = patch ? Math.floor((x + 1200) / S) : x, Z = patch ? Math.floor((z + 1200) / S) : z, i = many ? Math.floor(Math.abs(Math.sin(X * 12.9898 + Z * 78.233 + 1) * 43758.5453) % 1 * kinds.length) : 0, k = (Math.floor((x + 1200) / S) * 20 + Math.floor((z + 1200) / S)) * 8 + i, h = groundAt(x, z); if (!sectors.has(k)) sectors.set(k, []);
+    const [x, z] = where ? where() : [(rnd() * 2 - 1) * (E - 80), (rnd() * 2 - 1) * (E - 80)], s = place(x, z); if (!s) continue; n++;
+    const S = reach ? 200 : 400, patch = many && !kinds[0].near, X = patch ? Math.floor((x + E) / S) : x, Z = patch ? Math.floor((z + E) / S) : z, i = many ? Math.floor(Math.abs(Math.sin(X * 12.9898 + Z * 78.233 + 1) * 43758.5453) % 1 * kinds.length) : 0, k = (Math.floor((x + E) / S) * 20 + Math.floor((z + E) / S)) * 8 + i, h = groundAt(x, z); if (!sectors.has(k)) sectors.set(k, []);
     const t = { x, z, c: many && groundColor(x, z, h, 0, new THREE.Color()), m: new THREE.Matrix4().compose(v3(x, h - (s.sink || 0), z), q.setFromEuler(e.set(s.tilt || 0, rnd() * 6.28, 0)), v3(s.s, s.s, s.s)) }; sectors.get(k).push(t); if (many && kinds[i].near) near[i].push(t);
   }
   for (const [k, list] of sectors) { const im = new THREE.InstancedMesh(many ? kinds[k % 8].far : kinds, fm, list.length); list.forEach((t, i) => { im.setMatrixAt(i, t.m); if (many) im.setColorAt(i, t.c); }); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); WORLD.add(im); if (reach) SMALL.push({ im, c: im.boundingSphere.center, r: im.boundingSphere.radius + reach }); }
@@ -860,7 +905,8 @@ function scatter(kinds, mat, count, place, shadow = true, where, reach = 0) {   
 }
 const nTmp = v3();
 const dirtAt = (x, z) => DIRT[Math.round((z + HALF) / CELL) * W + Math.round((x + HALF) / CELL)];
-const open = (x, z, minY = 0.86) => rimDist(x, z) < 1140 && normalAt(x, z, nTmp).y > minY && dirtAt(x, z) < 0.02 && dirtAt(x + 6, z) < 0.02 && dirtAt(x - 6, z) < 0.02 && dirtAt(x, z + 6) < 0.02 && dirtAt(x, z - 6) < 0.02;
+let bajaWay = null; const onWay = (x, z) => { if (MAP) return false; if (!bajaWay) { bajaWay = new Set(); for (const p of courseOf(BAJA).getSpacedPoints(1700)) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j < 13) bajaWay.add((Math.round(p.x / 3) + i) * 4096 + Math.round(p.z / 3) + j); } return bajaWay.has(Math.round(x / 3) * 4096 + Math.round(z / 3)); };      // about 10 m each side of the straightest way from gate to gate in Baja
+const open = (x, z, minY = 0.86) => !onWay(x, z) && rimDist(x, z) < 1140 && normalAt(x, z, nTmp).y > minY && dirtAt(x, z) < 0.02 && dirtAt(x + 6, z) < 0.02 && dirtAt(x - 6, z) < 0.02 && dirtAt(x, z + 6) < 0.02 && dirtAt(x, z - 6) < 0.02;
 const inPark = (x, z) => Math.hypot(x - PARK.x, z - PARK.z) < PARK.r;
 
 const place = (geo, x, z, ry = 0, y = groundAt(x, z), mat = propMat) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; WORLD.add(m); return m; };
@@ -911,7 +957,7 @@ function farMesquite() { const P = [], N = [], U = [], F = [], ix = []; for (con
 function farTree(sp) { const P = [], N = [], U = [], F = [], ix = [], u0 = sp * 0.375 + 0.001; for (const k of [0, 1]) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = (u - 0.5) * 5.25; P.push(k ? 0 : x, 10.3 - v * 10.5, k ? x : 0); N.push(0, 1, 0); U.push(u0 + u * 0.123, 0.002 + v * 0.496); F.push(x, k, sp ? 1.1 : 1.7); } for (const o of [0, 4]) ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); return treeGeo(P, N, U, F, ix); }      // crossed, so it throws a round shadow; only one half is drawn
 function plant(sp, trees) {      // instanced in 200 m squares
   const dry = sp === 2, mats = dry ? dryMats : treeMats, far = dry ? farMesquite() : farTree(sp), near = dry ? SCENERY.desert.trees.map((t, i) => mesquite(t, i === 2 ? 1 : 0)) : SCENERY.trees[sp].map(l => nearTree(l, sp)), kinds = near.map(() => []), cells = new Map(), q = new THREE.Quaternion(), up = v3(0, 1, 0);
-  trees.forEach((t, i) => { const k = Math.floor((t.x + 1200) / 200) * 20 + Math.floor((t.z + 1200) / 200); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); t.k ??= i % near.length; t.m = new THREE.Matrix4().compose(v3(t.x, groundAt(t.x, t.z) - 0.15, t.z), q.setFromAxisAngle(up, t.a), v3(t.s * t.w, t.s, t.s * t.w)); t.c = new THREE.Color(...t.c); kinds[t.k].push(t); });
+  trees.forEach((t, i) => { const k = Math.floor((t.x + HALF) / 200) * 20 + Math.floor((t.z + HALF) / 200); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); t.k ??= i % near.length; t.m = new THREE.Matrix4().compose(v3(t.x, groundAt(t.x, t.z) - 0.15, t.z), q.setFromAxisAngle(up, t.a), v3(t.s * t.w, t.s, t.s * t.w)); t.c = new THREE.Color(...t.c); kinds[t.k].push(t); });
   const add = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); im.receiveShadow = true; WORLD.add(im); return im; }; for (const m of [...mats, dryShade]) m.map = PHOTO[dry ? 'dry' : 'trees'].value;
   for (const l of cells.values()) { const g = far.clone(); g.setAttribute('vk', new THREE.InstancedBufferAttribute(Float32Array.from(l, t => t.k), 1)); const im = add(g, mats[1], l.length); if (dry) im.customDepthMaterial = dryShade; l.forEach((t, i) => { im.setMatrixAt(i, t.m); im.setColorAt(i, t.c); }); im.castShadow = true; im.computeBoundingSphere(); }
   kinds.forEach((list, i) => { if (!list.length) return; const im = add(near[i], mats[0], Math.min(list.length, 240)); im.setColorAt(0, list[0].c); im.count = 0; im.frustumCulled = false; FIELDS.push({ im, list, R: mats[0].userData.R }); });
@@ -964,8 +1010,8 @@ function buildStands() {
 // Mesquites and bigger shrubs in the desert. They have their own run of random numbers, so everything else stays where it was
 function desertGrowth() {
   const keep = seed, list = [], n = v3(); seed = 90417; const roomy = (x, z, d) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of solids.get(cellKey(x + i * 20, z + j * 20)) || []) if (Math.hypot(x - o.x, z - o.z) < d + o.r) return false; return true; }, off = (x, z) => TD[Math.round((z + HALF) / CELL) * W + Math.round((x + HALF) / CELL)], farm = (x, z) => Math.hypot(x + 210, z + 195) < 48;
-  const grow = ([x, z], thick) => { if (rimDist(x, z) > 1120 || off(x, z) < 15 || inPark(x, z) || farm(x, z) || groundAt(x, z) > 45 || normalAt(x, z, n).y < 0.84 || dirtAt(x, z) > 0.02 || rnd() > thick * smooth(-0.15, 0.4, noise(x / 70 + 400, z / 70)) || !roomy(x, z, 4.5)) return; const s = 0.72 + rnd() ** 1.5 * 0.62, k = 0.85 + rnd() * 0.3, g = rnd(); addSolid(x, z, 0.42 * s, 2.6 * s); list.push({ x, z, s, w: 0.9 + rnd() * 0.3, a: rnd() * 6.283, k: rnd() < 0.13 ? 2 : g < 0.5 ? 0 : 1, c: [k * (0.74 + g * 0.16), k * 0.78, k * (0.76 + g * 0.14)] }); };      // in loose groups, as they follow water
-  const near = trackside(15, 75), all = () => [(rnd() * 2 - 1) * 1110, (rnd() * 2 - 1) * 1110]; for (let i = 0; i < 1500 && list.length < 260; i++) grow(near(), 0.8); for (let i = 0; i < 3200 && list.length < 620; i++) grow(all(), 0.6); plant(2, list);
+  const grow = ([x, z], thick) => { if (rimDist(x, z) > 1120 || onWay(x, z) || off(x, z) < 15 || inPark(x, z) || farm(x, z) || groundAt(x, z) > 45 || normalAt(x, z, n).y < 0.84 || dirtAt(x, z) > 0.02 || rnd() > thick * smooth(-0.15, 0.4, noise(x / 70 + 400, z / 70)) || !roomy(x, z, 4.5)) return; const s = 0.72 + rnd() ** 1.5 * 0.62, k = 0.85 + rnd() * 0.3, g = rnd(); addSolid(x, z, 0.42 * s, 2.6 * s); list.push({ x, z, s, w: 0.9 + rnd() * 0.3, a: rnd() * 6.283, k: rnd() < 0.13 ? 2 : g < 0.5 ? 0 : 1, c: [k * (0.74 + g * 0.16), k * 0.78, k * (0.76 + g * 0.14)] }); };      // in loose groups, as they follow water
+  const near = trackside(15, 75), all = () => [(rnd() * 2 - 1) * (HALF - 90), (rnd() * 2 - 1) * (HALF - 90)]; for (let i = 0; i < 1500 && list.length < 260; i++) grow(near(), 0.8); for (let i = 0; i < 5000 && list.length < 830; i++) grow(all(), 0.6); plant(2, list);
   const patch = (a, lo, hi, minY = 0.8) => (x, z) => rnd() < 0.15 + 0.85 * smooth(-0.1, 0.35, noise(x / 55 + a, z / 55)) && open(x, z, minY) && !inPark(x, z) && !farm(x, z) && { s: lo + rnd() * (hi - lo), sink: 0.04 }, by = trackside(11, 45);
   for (const [i, size, count, beside, reach, a] of [[0, 1, 1100, 260, 420, 11], [1, 1, 330, 90, 600, 31], [2, 1.15, 1300, 420, 230, 51], [3, 1, 420, 110, 330, 71]]) { const k = [dryCard(i, size)], where = patch(a, 0.65, 1.2, i === 1 ? 0.72 : 0.8); scatter(k, dryPlant, count, where, i < 2, undefined, reach); scatter(k, dryPlant, beside, where, i < 2, by, reach); }
   scatter(rockKinds().map(k => ({ far: k.tiny })), pebbleMat, 2600, (x, z) => { const b = slabAt(x, z); return b > 0.1 && b < 0.95 && normalAt(x, z, nTmp).y > 0.8 && { s: 0.05 + rnd() ** 3 * 0.3, sink: 0.03 }; }, false, undefined, 90);      // bits broken off the rock
@@ -1418,13 +1464,13 @@ let E = { b: 0, gear: 0, rpm: 1900, shift: 0, pull: 0, hit: 0, grip: 1, sing: 19
 // red: redline. up, down: shift points (down on and off the gas). slip: how far the clutch lets it rev off the line. air: revs with the wheel off the ground.
 // end: where it signs off. lift: how hard it wheelies when you lean back. haul: how much the gas alone lightens the front. drag: engine braking. low: the note bogs no lower
 const MOTORS = [
-  // two-stroke: soft low down, a hard hit on the pipe, then it signs off and wants the next gear
-  { red: 11500, up: 10950, down: [9000, 6200], idle: 1900, slip: 4500, air: [3000, 8700], cut: 11350, hit: 7500, end: [10900, 12100], lift: 1, haul: 1, drag: 0.9, low: 1500, max: 11900, bar: 12000, glow: 7500,
-    torque: [[0, 0.3], [4000, 0.34], [5500, 0.4], [6600, 0.5], [7300, 0.74], [7900, 1.08], [9000, 1.16], [10200, 1.08], [10900, 0.86], [11500, 0.42], [12100, 0]] },
+  // two-stroke: on the pipe early with a hard hit, then it signs off and wants the next gear. It changes down soon enough to stay on the pipe up a hill
+  { red: 11500, up: 10950, down: [9600, 6200], idle: 1900, slip: 4700, air: [3000, 8700], cut: 11350, hit: 6300, end: [10900, 12100], lift: 1, haul: 1, drag: 0.9, low: 1500, max: 11900, bar: 12000, glow: 6600,
+    torque: [[0, 0.4], [3500, 0.48], [5000, 0.6], [5900, 0.76], [6600, 1.08], [7600, 1.24], [9000, 1.22], [10200, 1.08], [10900, 0.86], [11500, 0.42], [12100, 0]] },
   // four-stroke: pulls from right down low with no sudden hit, lifts the front, stops revving far sooner and holds you back off the gas
   { red: 9000, up: 8500, down: [6300, 4600], idle: 1700, slip: 2600, air: [2600, 6500], cut: 8850, hit: 1e9, end: [8700, 9600], lift: 1.7, haul: 9, drag: 2.6, low: 1350, max: 9300, bar: 9400, glow: 6000,
     torque: [[0, 0.68], [2500, 0.76], [4000, 0.88], [5500, 0.95], [6500, 0.95], [7500, 0.87], [8500, 0.74], [9100, 0.45], [9600, 0]] }];
-const TOPS = [0.3, 0.44, 0.61, 0.83, 1.16], DRIVE = [1.12, 0.84, 0.6, 0.41, 0.28];      // road speed at the redline (share of top speed) and thrust, per gear
+const TOPS = [0.3, 0.44, 0.61, 0.83, 1.16], DRIVE = [[1.14, 0.95, 0.71, 0.48, 0.3], [1.12, 0.84, 0.6, 0.41, 0.28]];      // road speed at the redline (share of top speed), and thrust per gear for each engine
 function torqueAt(rpm) { const M = MOTORS[E.b], T = M.torque; let i = 1; while (i < T.length - 1 && T[i][0] < rpm) i++; const [a, p] = T[i - 1], [b, q] = T[i]; return Math.max(0, lerp(rpm < M.end[0] ? 0.88 : 0.88 * clamp((M.end[1] - rpm) / (M.end[1] - M.end[0]), 0, 1), lerp(p, q, clamp((rpm - a) / (b - a), 0, 1)), TUNE.powerband)); }
 const wheelRpm = (v, g) => v / (TOPS[g] * TUNE.topSpeed) * MOTORS[E.b].red;
 function stepEngine(h, v, driven) {        // returns thrust, 0 to about 1.5
@@ -1436,7 +1482,7 @@ function stepEngine(h, v, driven) {        // returns thrust, 0 to about 1.5
   const road = wheelRpm(v, E.gear), slip = E.gear === 0 ? M.idle + thr * M.slip : M.idle, was = E.rpm;   // the clutch slips off the line, below the powerband
   E.rpm = damp(E.rpm, Math.max(road, slip), 26, h); const on = E.shift > 0 ? 0 : thr;
   if (was < M.hit && E.rpm >= M.hit && on > 0.3) E.hit = 1;
-  E.pull = on * torqueAt(E.rpm); return E.pull * DRIVE[E.gear];
+  E.pull = on * torqueAt(E.rpm); return E.pull * DRIVE[E.b][E.gear];
 }
 
 /* ---------- Riding physics ---------- */
@@ -1592,7 +1638,7 @@ let RD = { keys: Object.keys(J), prev: {}, links: [], spin: v3() };
   for (const s of ['L', 'R']) { p('sh' + s, 'el' + s, L.arm); p('el' + s, 'ha' + s, L.fore); p('hip' + s, 'kn' + s, L.thigh); p('kn' + s, 'ft' + s, L.shin); p('hip' + s, 'ft' + s, 0.4, 1); p('sh' + s, 'kn' + s, 0.35, 1); } p('knL', 'knR', 0.16, 1); p('ftL', 'ftR', 0.14, 1);
   for (const k of RD.keys) RD.prev[k] = v3(); }
 function crash(why, riderV, bikeV) {
-  if (S.mode !== 'ride') return; S.mode = 'crash'; S.crashT = 0; S.trick = null; S.grounded = false; S.shake = 1; S.fly0 = J.pelvis.clone(); hold.curl = 0; hold.grip.fill(0); hold.peg.fill(0); S.combo = {}; S.flip = S.spin = 0;
+  if (S.mode !== 'ride') return; S.mode = 'crash'; S.why = why; S.crashT = 0; S.trick = null; S.grounded = false; S.shake = 1; S.fly0 = J.pelvis.clone(); hold.curl = 0; hold.grip.fill(0); hold.peg.fill(0); S.combo = {}; S.flip = S.spin = 0;
   const v = S.vel.clone(), rv = riderV || v.clone().multiplyScalar(0.92).add(v3((Math.random() - 0.5) * 3, 2 + Math.min(5, v.length() * 0.12), (Math.random() - 0.5) * 3));
   axes(); const tw = v3(f0.z, 0, -f0.x).multiplyScalar(2 + Math.random() * 5).add(v3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(4));
   for (const k of RD.keys) RD.prev[k].copy(J[k]).addScaledVector(tA.crossVectors(tw, tB.subVectors(J[k], J.pelvis)).add(rv), -1 / 120);
@@ -1617,10 +1663,10 @@ function stepWreck(h) {
 }
 const qT = new THREE.Quaternion();
 function respawn(at) {
-  let x = at ? at.x : S.mode === 'crash' ? J.pelvis.x : S.pos.x, z = at ? at.z : S.mode === 'crash' ? J.pelvis.z : S.pos.z; const e = rimDist(x, z); if (e > 1130) { x *= 1100 / e; z *= 1100 / e; }
+  let x = at ? at.x : S.mode === 'crash' ? J.pelvis.x : S.pos.x, z = at ? at.z : S.mode === 'crash' ? J.pelvis.z : S.pos.z; const e = rimDist(x, z); if (e > 1130) { const k = (1100 + Math.max(0, HALF - 1200)) / (e + Math.max(0, HALF - 1200)); x *= k; z *= k; }
   const clear = (a, b) => { if (normalAt(a, b, n1).y < 0.88) return false; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of solids.get(cellKey(a + i * 20, b + j * 20)) || []) if (Math.hypot(a - o.x, b - o.z) < o.r + 2) return false; return true; };
   find: for (let r = 0; r < 160; r += 4) for (let a = 0; a < 6.28; a += r ? 0.7 : 7) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (rimDist(X, Z) < 1130 && (MAP !== 2 || Math.abs(X) < STADIUM.x - 2 && Math.abs(Z) < STADIUM.z - 2) && clear(X, Z)) { x = X; z = Z; break find; } }
-  if (at) S.yaw = at.yaw; else if (MAP === 2) { x = clamp(x, 2 - STADIUM.x, STADIUM.x - 2); z = clamp(z, 2 - STADIUM.z, STADIUM.z - 2); const a = lineAt(nearest({ x, z })); S.yaw = Math.atan2(a.tx, a.tz); }      // so near a wall, get back on facing the right way
+  if (at) S.yaw = at.yaw; else if (MAP === 2) { x = clamp(x, 2 - STADIUM.x, STADIUM.x - 2); z = clamp(z, 2 - STADIUM.z, STADIUM.z - 2); const a = lineAt(nearest({ x, z })); S.yaw = Math.atan2(a.tx, a.tz); } else if (baja() && RACE.on && !S.fin) { const g = gateOf(S); S.yaw = Math.atan2(g.x - x, g.z - z); }      // so near a wall, get back on facing the right way
   Object.assign(S, { mode: 'ride', pv: 0, roll: 0, yawV: 0, air: 0, airT: 0, grounded: true, trick: null, trickK: 0, flip: 0, spin: 0, combo: {}, load: 0, steerV: 0, cannon: false, shake: 0, ...FRESH });
   Object.assign(E, { gear: 0, rpm: 1900, shift: 0, pull: 0, hit: 0 }); S.vel.set(0, 0, 0); axes(); S.pitch = slopePitch(x, z); S.pos.set(x, groundAt(x, z) + REACH - 0.06, z); S.tr = null; S.ghost = 1.5; if (S === ME.S) camSnap = true;
 }
@@ -1657,11 +1703,30 @@ function makeBot(n) {
   scene.add(q.bike, q.rider); return q;
 }
 // The racing line: evenly spaced points round the track, with how tightly each one bends
-const LINE = []; function drawLine() { LINE.splice(0, 1e9, ...(() => { const len = TRACK.getLength(), N = Math.round(len / 1.5), p = TRACK.getSpacedPoints(N).slice(0, N), at = i => p[((i % N) + N) % N], o = p.map((a, i) => { const b = at(i + 1), d = Math.hypot(b.x - a.x, b.z - a.z); return { x: a.x, z: a.z, tx: (b.x - a.x) / d, tz: (b.z - a.z) / d }; });
+const LINE = [], baja = () => CUR === 3; function drawLine(way = TRACK) { LINE.splice(0, 1e9, ...(() => { const len = way.getLength(), N = Math.round(len / 1.5), p = way.getSpacedPoints(N).slice(0, N), at = i => p[((i % N) + N) % N], o = p.map((a, i) => { const b = at(i + 1), d = Math.hypot(b.x - a.x, b.z - a.z); return { x: a.x, z: a.z, tx: (b.x - a.x) / d, tz: (b.z - a.z) / d }; });
   // the racing line: pull a string tight between the flags, so it swings wide, clips the inside, and runs out wide again
   for (const a of o) a.o = 0; const X = a => a.x + a.tz * a.o, Z = a => a.z - a.tx * a.o;
   for (const h of [40, 24, 14, 8, 4]) for (let n = 0; n < 70; n++) for (let i = 0; i < N; i++) { const a = o[i], b = o[(i + h) % N], c = o[(i - h + N) % N]; a.o = clamp(a.o + (((X(b) + X(c)) / 2 - X(a)) * a.tz - ((Z(b) + Z(c)) / 2 - Z(a)) * a.tx) * 0.5, 0.5 - WIDE, WIDE - 0.5); }
   o.forEach((a, i) => { const b = o[(i + 6) % N], c = o[(i - 6 + N) % N], u = Math.atan2(X(b) - X(a), Z(b) - Z(a)), w = Math.atan2(X(a) - X(c), Z(a) - Z(c)); a.bend = Math.abs(wrap(u - w)) / 9; }); return o; })()); GATES.splice(0, 99, ...Array.from({ length: 12 }, (_, i) => 9 + Math.round(i * LINE.length / 12))); }
+// Desert and Baja share one land, so going from one to the other only changes the way to go, the gates and who holds the records
+let ARCHES = null; const ARCH_W = 6.6;
+function setCourse() {
+  const on = baja(), w = WORLDS[CUR]; WIDE = on ? 4 : WORLDS[MAP].wide || 7; if (on || ARCHES) drawLine(courseOf(w));
+  if (on) { LINE.unshift(...LINE.splice(-9)); GATES.splice(0, 99, ...BAJA.gates.map(([x, z]) => nearest({ x, z }))); }      // the start is a little before the first gate
+  if (!ARCHES) return; ARCHES.group.visible = on; for (const [x, z] of ARCHES.posts) { const k = cellKey(x, z), l = (solids.get(k) || []).filter(o => !o.arch); solids.set(k, l); if (on) l.push({ x, z, r: 0.5, top: groundAt(x, z) + 6, arch: true }); }
+}
+function buildArches() {      // a gate at each checkpoint: two tall banners and a numbered one across the top
+  const group = new THREE.Group(), posts = [], solid = [], flat = [], cv = document.createElement('canvas'), g = cv.getContext('2d'), n = BAJA.gates.length, way = courseOf(BAJA), pts = way.getSpacedPoints(2400), one = v3(1, 1, 1), up = v3(0, 1, 0), q = new THREE.Quaternion(), F = '"Saira Condensed","Arial Narrow",sans-serif'; cv.width = 1024; cv.height = 2048; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = 0; k < n; k++) { const y = k * 128, red = k % 2; g.fillStyle = k ? red ? '#b3261c' : '#1f4f8f' : '#16181c'; g.fillRect(0, y, 1024, 128); if (!k) for (let i = 0; i < 64; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#16181c'; g.fillRect(i * 16, y + (j ? 112 : 0), 16, 16); }
+    g.fillStyle = '#fff'; g.font = '900 72px ' + F; if (k) { g.fillText('MAYHEM', 215, y + 70, 330); g.fillText('BAJA', 809, y + 70, 330); g.fillStyle = '#ffd24a'; g.fillRect(412, y, 200, 128); g.fillStyle = '#1b1208'; g.font = '900 122px ' + F; g.fillText(k, 512, y + 72); } else { g.font = '900 88px ' + F; g.fillText('START', 230, y + 70); g.fillText('FINISH', 794, y + 70); } }
+  for (const [j, c] of ['#b3261c', '#1f4f8f'].entries()) { const y = 1792 + j * 128; g.fillStyle = c; g.fillRect(0, y, 1024, 128); g.fillStyle = '#fff'; g.font = '900 76px ' + F; g.fillText('MOTOCROSS MAYHEM', 512, y + 69, 800); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const sheet = (w, h, x, y, z, turn, row, tall) => { const p = new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < 4; i++) { const a = u.getX(i), b = u.getY(i), along = tall ? b : a, over = tall ? 1 - a : b; u.setXY(i, along, 1 - (row + 1 - over) / 16); } return p.rotateY(turn).translate(x, y, z); };
+  BAJA.gates.forEach(([x, z], k) => { let b = 0, d = 1e9; pts.forEach((p, i) => { const e = Math.hypot(p.x - x, p.z - z); if (e < d) { d = e; b = i; } }); const a = pts[(b + 2399) % 2400], c = pts[(b + 1) % 2400], ry = Math.atan2(c.x - a.x, c.z - a.z), m = new THREE.Matrix4().compose(v3(x, groundAt(x, z), z), q.setFromAxisAngle(up, ry), one), P = [], T = [], side = 14 + (k % 2 ? 1 : 0);
+    for (const o of [-ARCH_W, ARCH_W]) { P.push(cyl(0.14, 0.17, 8.6, o - 0.55, 2.3, 0, '#c9ccd0', 8), cyl(0.14, 0.17, 8.6, o + 0.55, 2.3, 0, '#c9ccd0', 8), box(1.5, 4.7, 0.16, o, 3, 0, '#22252a')); T.push(sheet(1.5, 4.7, o, 3, 0.09, 0, side, true), sheet(1.5, 4.7, o, 3, -0.09, Math.PI, side, true)); posts.push([x + Math.cos(ry) * o, z - Math.sin(ry) * o]); }
+    P.push(box(14.6, 1.7, 0.3, 0, 6.2, 0, '#22252a')); T.push(sheet(14.6, 1.7, 0, 6.2, 0.16, 0, k), sheet(14.6, 1.7, 0, 6.2, -0.16, Math.PI, k)); solid.push(mergeGeometries(P).applyMatrix4(m)); flat.push(mergeGeometries(T).applyMatrix4(m)); });
+  const A = new THREE.Mesh(mergeGeometries(solid), propMat), B = new THREE.Mesh(mergeGeometries(flat), new THREE.MeshLambertMaterial({ map: t })); A.castShadow = A.receiveShadow = B.receiveShadow = true; group.add(A, B); WORLD.add(group); ARCHES = { group, posts };
+}
 const lineAt = i => LINE[((i % LINE.length) + LINE.length) % LINE.length], laneOf = (a, p) => (p.x - a.x) * a.tz - (p.z - a.z) * a.tx;
 const nearest = p => { let bi = 0, bd = 1e12; LINE.forEach((a, i) => { const d = (a.x - p.x) ** 2 + (a.z - p.z) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
 const trackSpot = b => { const a = lineAt(b.i), o = clamp(a.o + b.lane, -WIDE, WIDE); return { x: a.x + a.tz * o, z: a.z - a.tx * o, yaw: Math.atan2(a.tx, a.tz) }; };
@@ -1671,7 +1736,7 @@ function setBots(n) {      // new riders line up beside the player, or on the ne
   const from = nearest(ME.S.pos); while (BOTS.length < n) { const k = BOTS.length, b = POOL[k] ||= makeBot(k), B = b.S.bot; BOTS.push(b); B.i = from + GRID[k][1]; B.home = GRID[k][0] * 0.3 * WIDE / 7; B.lane = GRID[k][0] * (MAP === 2 ? 0.63 : 1) - lineAt(B.i).o; B.wait = 0.1 + Math.random() * 0.25; B.stuck = 0; use(b); respawn(trackSpot(B)); use(ME); }
 }
 /* ---------- Racing: twelve gates round the track, taken in order; gate 0 is the start arch ---------- */
-const RECORDS = [0, 1, 2].map(n => { try { return +localStorage.getItem('redmesa.lap' + n) || 0; } catch { return 0; } });      // your best lap on each map
+const RECORDS = WORLDS.map((_, n) => n).map(n => { try { return +localStorage.getItem('redmesa.lap' + n) || 0; } catch { return 0; } });      // your best lap on each map
 const RACE = { laps: 3, on: false, dirty: false, t: 0, beep: 9, hud: 0, miss: 0 }, GATES = [], GATE_W = 20;
 const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), clock = t => `${t / 60 | 0}:${(Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, '0')}`;
 const gateOf = s => lineAt(GATES[s.gates % GATES.length]), lapOf = s => clamp(Math.ceil(s.gates / GATES.length), 1, RACE.laps);
@@ -1680,7 +1745,7 @@ const standings = () => [ME, ...BOTS].map(q => ({ q, d: gateDist(q) })).sort((a,
 const beam = (color, k) => { const g = new THREE.Group(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, k: { value: k } }, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;uniform vec3 c;uniform float k;void main(){gl_FragColor=vec4(c,k*pow(max(1.-y,0.),1.6));\n#include <colorspace_fragment>\n}' });
   for (const x of [-9.5, 9.5]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 16, 1, true).translate(0, 12, 0), m); o.position.x = x; g.add(o); } g.visible = false; scene.add(g); return g; };
 const BEAMS = [beam('#ffc62e', 0.85), beam('#ffffff', 0.3)];      // the next gate, and the one after it
-function placeBeams() { BEAMS.forEach((b, k) => { b.visible = RACE.on && !ME.S.fin && ME.S.gates + k <= RACE.laps * GATES.length; const a = lineAt(GATES[(ME.S.gates + k) % GATES.length]); b.position.set(a.x, 0, a.z); b.rotation.y = Math.atan2(a.tx, a.tz); b.children.forEach((c, i) => { const s = c.position.x = (i ? 1 : -1) * (MAP === 2 ? 5.4 : 9.5); c.position.y = groundAt(a.x + a.tz * s, a.z - a.tx * s) - 0.5; }); }); }
+function placeBeams() { BEAMS.forEach((b, k) => { b.visible = RACE.on && !ME.S.fin && ME.S.gates + k <= RACE.laps * GATES.length; const a = lineAt(GATES[(ME.S.gates + k) % GATES.length]); b.position.set(a.x, 0, a.z); b.rotation.y = Math.atan2(a.tx, a.tz); b.children.forEach((c, i) => { const s = c.position.x = (i ? 1 : -1) * (MAP === 2 ? 5.4 : baja() ? 8.2 : 9.5); c.position.y = groundAt(a.x + a.tz * s, a.z - a.tx * s) - 0.5; }); }); }
 function beep(f, len) { if (!au) return; const c = au.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g).connect(au.out); o.start(t); o.stop(t + len); }
 function newRace() {
   Object.assign(RACE, { on: true, dirty: false, t: -3.4, beep: 4, hud: 0, miss: 0 }); $('results').hidden = true; use(ME); TYRES.clear(); const a = lineAt(0); respawn({ x: a.x, z: a.z, yaw: Math.atan2(a.tx, a.tz) }); setBots(wanted);
@@ -1692,8 +1757,8 @@ function raceStep(dt) {
   if (!RACE.on) return; const was = RACE.t; RACE.t += dt;
   if (was < 0) { const n = Math.ceil(-RACE.t); if (RACE.t >= 0) { toast('Go!'); beep(990, 0.6); } else if (n < RACE.beep && n <= 3) { RACE.beep = n; toast(n); beep(495, 0.18); } }
   for (const q of [ME, ...BOTS]) { const s = q.S; if (s.fin) continue; const g = gateOf(s), dx = s.pos.x - g.x, dz = s.pos.z - g.z, al = dx * g.tx + dz * g.tz, before = s.along; s.along = al;
-    if (before === null || before >= 0 || al < 0 || Math.abs(dx * g.tz - dz * g.tx) > (MAP === 2 ? 7 : GATE_W)) { if (s.bot && s.mode === 'ride' && s.bot.i > GATES[s.gates % GATES.length] + Math.floor(s.gates / GATES.length) * LINE.length + 20) { s.bot.i = GATES[s.gates % GATES.length] + Math.floor(s.gates / GATES.length) * LINE.length - 6; s.bot.lane = 0; use(q); respawn(trackSpot(s.bot)); use(ME); s.along = null; } continue; }      // an opponent that missed a gate goes back for it
-    s.gates++; s.along = null; const lapDone = s.gates > 1 && s.gates % GATES.length === 1, me = q === ME; if (s.gates === 1) s.lapAt = 0; if (lapDone) { const t = RACE.t - s.lapAt; s.lapAt = RACE.t; if (!s.bestLap || t < s.bestLap) s.bestLap = t; if (me && (!RECORDS[MAP] || t < RECORDS[MAP])) { RECORDS[MAP] = t; try { localStorage.setItem('redmesa.lap' + MAP, t); } catch {} } if (me && s.gates <= RACE.laps * GATES.length) toast(s.gates > (RACE.laps - 1) * GATES.length ? 'Final lap' : 'Lap ' + lapOf(s), clock(t)); }
+    if (before === null || (baja() ? before < 0 === al < 0 : before >= 0 || al < 0) || Math.abs(dx * g.tz - dz * g.tx) > (MAP === 2 ? 7 : baja() ? ARCH_W : GATE_W)) { if (s.bot && s.mode === 'ride' && s.bot.i > GATES[s.gates % GATES.length] + Math.floor(s.gates / GATES.length) * LINE.length + 20) { s.bot.i = GATES[s.gates % GATES.length] + Math.floor(s.gates / GATES.length) * LINE.length - 6; s.bot.lane = 0; use(q); respawn(trackSpot(s.bot)); use(ME); s.along = null; } continue; }      // an opponent that missed a gate goes back for it
+    s.gates++; s.along = null; const lapDone = s.gates > 1 && s.gates % GATES.length === 1, me = q === ME; if (s.gates === 1) s.lapAt = 0; if (lapDone) { const t = RACE.t - s.lapAt; s.lapAt = RACE.t; if (!s.bestLap || t < s.bestLap) s.bestLap = t; if (me && (!RECORDS[CUR] || t < RECORDS[CUR])) { RECORDS[CUR] = t; try { localStorage.setItem('redmesa.lap' + CUR, t); } catch {} } if (me && s.gates <= RACE.laps * GATES.length) toast(s.gates > (RACE.laps - 1) * GATES.length ? 'Final lap' : 'Lap ' + lapOf(s), clock(t)); }
     if (s.gates > RACE.laps * GATES.length) s.fin = RACE.t;
     if (me) { placeBeams(); RACE.miss = 0; if (s.fin) { const n = standings().indexOf(ME) + 1; toast(BOTS.length ? ordinal(n) + ' place' : 'Finished', clock(s.fin)); beep(n === 1 ? 1320 : 660, 0.7); $('results').hidden = false; } else if (!lapDone && s.gates > 1) beep(880, 0.12); } }
 }
@@ -1701,19 +1766,26 @@ function rowFor(q) { const c = document.createElement('i'); c.className = 'chip'
 function raceHud() {
   $('race').hidden = !RACE.on; if (!RACE.on || (RACE.hud -= 1) > 0) return; RACE.hud = 8; const o = standings(), n = o.indexOf(ME) + 1; o.forEach((q, i) => { q.place = i + 1; });
   const pl = $('place'); pl.textContent = BOTS.length ? ordinal(n) : 'Time trial'; if (BOTS.length) { const k = document.createElement('small'); k.textContent = ' of ' + o.length; pl.append(k); }
-  $('lap').textContent = `Lap ${lapOf(S)} of ${RACE.laps}`; $('clock').textContent = clock(Math.max(0, S.fin || RACE.t));
-  const near = nearest(S.pos), a = lineAt(near), past = (near - GATES[S.gates % GATES.length] + LINE.length) % LINE.length; RACE.miss = !S.fin && S.gates && past > 20 && past < LINE.length / 3 && Math.hypot(a.x - S.pos.x, a.z - S.pos.z) < 40 ? RACE.miss + 1 : 0; $('missed').hidden = RACE.miss < 4;
+  $('lap').textContent = `Lap ${lapOf(S)} of ${RACE.laps}` + (baja() ? `, gate ${S.fin ? GATES.length : (Math.max(S.gates, 1) - 1) % GATES.length + 1} of ${GATES.length}` : ''); $('clock').textContent = clock(Math.max(0, S.fin || RACE.t));
+  const near = nearest(S.pos), a = lineAt(near), past = (near - GATES[S.gates % GATES.length] + LINE.length) % LINE.length; RACE.miss = !baja() && !S.fin && S.gates && past > 20 && past < LINE.length / 3 && Math.hypot(a.x - S.pos.x, a.z - S.pos.z) < 40 ? RACE.miss + 1 : 0; $('missed').hidden = RACE.miss < 4;
   $('order').replaceChildren(...(BOTS.length ? o : []).map((q, i) => { const l = document.createElement('li'); if (q === ME) l.className = 'me'; l.append(i + 1 + ' ', ...rowFor(q)); return l; }));
   if (S.fin) { $('results').firstChild.textContent = BOTS.length ? 'You finished ' + ordinal(n) : 'Finished'; $('results').querySelector('table').replaceChildren(...o.map((q, i) => { const t = document.createElement('tr'); if (q === ME) t.className = 'me'; const c = [[i + 1], rowFor(q), [q.S.fin ? clock(q.S.fin) : 'lap ' + lapOf(q.S)]].map(x => { const d = document.createElement('td'); d.append(...x); return d; }); c[1].insertBefore(document.createTextNode(' '), c[1].lastChild); t.append(...c); return t; }), (() => { const t = document.createElement('tr'), d = document.createElement('td'); d.colSpan = 3; d.textContent = 'Your best lap ' + clock(S.bestLap); d.style.textAlign = 'left'; t.append(d); return t; })()); }
 }
 
+// Rough ground: how fast can this be ridden? Follows the lie of the land ahead at a speed, flying where it falls away, and says how hard the worst landing hits (speed lost in it, as in a wreck)
+function hardest(i, v) {
+  const g = gravity(), at = k => { const a = lineAt(i + k); return a.y ??= groundAt(a.x + a.tz * a.o, a.z - a.tx * a.o); }; let y = at(0), up = (at(1) - at(-1)) / 3 * v, t = 0, worst = 0; const h = 1.5 / v;
+  for (let k = 1; k < 56; k++) { const to = at(k), free = y + up * h - g * h * h / 2, climb = (at(k + 1) - at(k - 1)) / 3; up -= g * h; t += h;
+    if (free <= to + 0.05) { if (t > 0.3) { const into = (v * climb - up) / Math.hypot(1, climb), all = Math.hypot(v, up); worst = Math.max(worst, into > 0 ? all - Math.sqrt(Math.max(0, all * all - into * into)) : 0); } y = to; up = climb * v; t = 0; } else y = free; }
+  return worst;
+}
 function think(dt) {
   const b = S.bot, v = S.vel.length(); if (S.mode !== 'ride') { b.stuck = 0; b.show = null; return; }
   let bd = 1e12, bi = b.i; for (let k = -6; k < 24; k++) { const a = lineAt(b.i + k), d = (a.x - S.pos.x) ** 2 + (a.z - S.pos.z) ** 2; if (d < bd) { bd = d; bi = b.i + k; } } b.i = bi;
   const here = lineAt(bi), mine = laneOf(here, S.pos) - here.o; let lane = b.home, tail = false;
   for (const o of [ME, ...BOTS]) { if (o.S === S) continue; const dx = o.S.pos.x - S.pos.x, dz = o.S.pos.z - S.pos.z, fwd = dx * here.tx + dz * here.tz, side = dx * here.tz - dz * here.tx;      // go round whoever is in the way, wrecks included
     if (fwd > -1 && fwd < 6 + v * 0.55 && Math.abs(side) < 1.8) { const gain = v - (o.S.mode === 'ride' ? o.S.vel.dot(f0) : 0); if (gain > -1) lane = mine + side + (side > 0 ? -1 : 1) * (MAP === 2 ? 1.7 : 2.4); if (fwd > 0 && fwd < 3.6 && Math.abs(side) < 0.8 && gain > 0) tail = true; } }
-  if (TUNE.ruts && lane === b.home) { const w = WEAR.filter(w => { if (w.main === false) return false; const M = LINE.length, i = ((bi + Math.round(v * 0.3)) % M + M) % M; return i >= w.from - 6 && i < w.to || i + M < w.to && i + M >= w.from - 6 || i - M >= w.from - 6 && i - M < w.to; }); if (w.length) { const a = bi + Math.round((6 + v * 0.45) / 1.5), g = w[b.n % w.length]; lane = clamp(g.o(a), -5.2, 5.2) - lineAt(a).o; } }      // into one of the ruts
+  if (TUNE.ruts && lane === b.home && !baja()) { const w = WEAR.filter(w => { if (w.main === false) return false; const M = LINE.length, i = ((bi + Math.round(v * 0.3)) % M + M) % M; return i >= w.from - 6 && i < w.to || i + M < w.to && i + M >= w.from - 6 || i - M >= w.from - 6 && i - M < w.to; }); if (w.length) { const a = bi + Math.round((6 + v * 0.45) / 1.5), g = w[b.n % w.length]; lane = clamp(g.o(a), -5.2, 5.2) - lineAt(a).o; } }      // into one of the ruts
   b.lane = damp(b.lane, clamp(lane, -5 * WIDE / 7, 5 * WIDE / 7), 2.5, dt);
   const to = lineAt(bi + Math.round((6 + v * 0.45) / 1.5)), off = clamp(to.o + b.lane, -WIDE, WIDE), ax = to.x + to.tz * off - S.pos.x, az = to.z - to.tx * off - S.pos.z, err = wrap(Math.atan2(ax, az) - S.yaw);
   // as fast as the front end will hold: the arc to where it is heading now, and every bend coming up
@@ -1722,7 +1794,9 @@ function think(dt) {
   // in the stadium jumps lead straight into corners, and there are no brakes in the air, so they slow sooner
   max = Math.max(9, max); for (let k = 6; k < 66; k += 3) max = Math.min(max, Math.sqrt(hold2(Math.max(lineAt(bi + k).bend, 0.002)) + 2 * TUNE.brake * (MAP === 2 ? 0.18 : 0.6) * k * 1.5));
   max = Math.min(max, TUNE.topSpeed * Math.min(1.1, 0.2 + 0.85 * b.skill));
-  b.wait -= dt; const go = b.wait <= 0; inp.thr = go && v < max && !tail ? 1 : 0; inp.brk = go ? (v > max + 2.5 ? 1 : 0) : 0; inp.steer = clamp(-(err * 2.2 - S.yawV * 0.12), -1, 1); inp.lean = 0; inp.trick = null;
+  if (baja()) { b.look = (b.look ?? b.n * 0.03) - dt; b.mood = (b.mood ?? 0) - dt; if (b.mood < 0) { b.mood = 2 + Math.random() * 3; b.rash = Math.random() < 0.16; }      // now and then they fancy their chances
+    if (b.look < 0 && S.grounded) { b.look = 0.15; b.safe = 99; if (!b.rash && v > 9) for (let q = Math.max(v, 14) + 2; q > 7; q -= 2.5) { b.safe = q; if (hardest(bi, q) < 1.8) break; } } max = Math.min(max, b.safe ?? 99); }
+  b.wait -= dt; const go = b.wait <= 0; inp.thr = go && v < max && !tail ? 1 : 0; inp.brk = go ? (v > max + (baja() ? 1 : 2.5) ? 1 : 0) : 0; inp.steer = clamp(-(err * 2.2 - S.yawV * 0.12), -1, 1); inp.lean = 0; inp.trick = null;
   if (S.grounded) { b.show = null; inp.lean = Math.abs(err) > 0.3 && v > 13 ? 1 : 0;
     if (v > 13 && Math.abs(err) < 0.25 && lipAhead(v) > 0.4) { b.scrub ??= Math.random() < 0.4 ? -Math.sign(err || 1) : 0; if (b.scrub) inp.steer = b.scrub; } else b.scrub = null; }      // now and then they scrub a jump, towards their line
   else { const gap = S.pos.y - 0.9 - groundAt(S.pos.x + S.vel.x * 0.4, S.pos.z + S.vel.z * 0.4), left = (S.vel.y + Math.sqrt(Math.max(0, S.vel.y ** 2 + 2 * gravity() * Math.max(0, gap)))) / gravity();
@@ -1732,7 +1806,8 @@ function think(dt) {
         if (Math.abs(out) < 4) b.whip = (Math.abs(out) > 0.4 ? Math.sign(out) : -Math.sign(bend || 1)) * (0.65 + 0.35 * Math.random()); } }
     inp.steer = b.show !== null && left > 0.6 ? b.whip : 0; if (b.show && left > 0.6) inp.trick = b.show;      // let go in time to land straight
     const tip = wrap(S.pitch + WHIP.dip(S.whip) * TUNE.whip + S.pv * 0.16 - slopePitch(S.pos.x + S.vel.x * Math.min(left, 0.8), S.pos.z + S.vel.z * Math.min(left, 0.8))); if (left < 2 && Math.abs(tip) > 0.1) inp.lean = Math.sign(tip); }      // showing off
-  b.stuck = go && v < 2 ? b.stuck + dt : 0; if (b.stuck > 2.5 || bd > 60 ** 2) { b.stuck = 0; b.i = bd > 60 ** 2 ? nearest(S.pos) : b.i; b.lane = b.home; respawn(trackSpot(b)); }
+  b.stuck = go && v < 2 ? b.stuck + dt : 0; if (b.stuck > 2.5 || bd > 60 ** 2) { b.stuck = 0; if (bd > 60 ** 2) { const q = nearest(S.pos), M = LINE.length; b.i = q + Math.round((b.i - q) / M) * M; }      // the same lap as before
+    b.again = Math.abs(b.i - (b.held ?? -1e9)) < 20 ? b.again + 1 : 0; b.held = b.i; b.i += b.again * 8; b.lane = b.home; respawn(trackSpot(b)); }      // held up in one place again: further on each time
 }
 function bump() {      // riders are solid to each other: lean on someone, or T-bone them and both go down
   const all = [ME, ...BOTS].filter(q => q.S.mode === 'ride' && !q.S.ghost);
@@ -1817,7 +1892,7 @@ function weather(dt) {
 /* ---------- Camera ---------- */
 let camMode = 0, camSnap = true, camYaw = 0, fov = 68; const camP = v3(), look = v3(), focus = v3();
 // Behind the menu: a camera that follows the lap from above. It looks at the bike instead when you pause
-const FLY = { at: 0, eye: v3(), aim: v3(), snap: true, on: () => !S.rode, reset() { FLY.at = WORLDS[MAP].view * LINE.length; FLY.snap = true; },
+const FLY = { at: 0, eye: v3(), aim: v3(), snap: true, on: () => !S.rode, reset() { FLY.at = WORLDS[CUR].view * LINE.length; FLY.snap = true; },
   move(dt) { if (!calm) FLY.at += dt * (MAP === 2 ? 5 : 11); const i = FLY.at, n = LINE.length, spot = (k, v) => { const a = lineAt(Math.floor(k)), b = lineAt(Math.floor(k) + 1), f = k - Math.floor(k); return v.set(lerp(a.x, b.x, f), 0, lerp(a.z, b.z, f)); };
     spot(i, wp); let y = -1e9; for (const k of [-4, 0, 5, 10, 16]) { const a = lineAt(Math.floor(i) + k); y = Math.max(y, groundAt(a.x, a.z)); } const from = Math.min((i % n + n) % n, n - (i % n + n) % n); wp.y = y + (MAP === 2 ? 4.5 + 3.5 * smooth(24, 8, from) : 6 + 7 * smooth(45, 12, from));      // up and over the start arch
     spot(i + (MAP === 2 ? 11 : 26), tA); tA.y = groundAt(tA.x, tA.z) + 1.5; const k = FLY.snap ? 1 : 1 - Math.exp(-1.6 * dt); FLY.eye.lerp(wp, k); FLY.aim.lerp(tA, k); FLY.eye.y = Math.max(FLY.eye.y, groundAt(FLY.eye.x, FLY.eye.z) + 3); FLY.snap = false;
@@ -1906,6 +1981,17 @@ const POST = (() => {
       draw(final, null); renderer.shadowMap.autoUpdate = auto; } };
 })();
 
+/* ---------- Baja's arrow: a solid 3D pointer at the lower left (top middle on a phone) that turns towards the next gate, as in MCM2 ---------- */
+const CUE = (() => {
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20), mat = new THREE.MeshLambertMaterial({ color: '#27d63c', flatShading: true }), key = new THREE.DirectionalLight('#fff', 2.6), dir = v3(0, 0, -1), aim = v3(), f = v3(), tip = v3(0, 0, 1), lift = new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.62);
+  const m = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.17, 0.17, 0.8, 6).translate(0, -0.6, 0), new THREE.CylinderGeometry(0.4, 0.33, 0.16, 6).translate(0, -0.14, 0), new THREE.ConeGeometry(0.4, 1.1, 6).translate(0, 0.49, 0)]).rotateX(Math.PI / 2), mat); key.position.set(-1.5, 3, 2.5); cam.position.z = 5; sc.add(m, key, new THREE.HemisphereLight('#fff', '#4a6a40', 1.5));
+  const el = $('togo'); let shown = false, last = ''; return { dir, get on() { return shown; }, draw(dt) {
+    const on = S.started && RACE.on && baja() && !S.fin && $('tune').hidden; if (on !== shown) { shown = on; el.hidden = !on; dir.set(0, 0, -1); } if (!on) return;
+    const g = gateOf(S), p = S.mode === 'crash' ? J.pelvis : S.pos, x = g.x - p.x, z = g.z - p.z, d = Math.hypot(x, z) || 1; camera.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, fx = f.x / l, fz = f.z / l, rise = clamp((groundAt(g.x, g.z) + 1 - p.y) / d, -0.6, 0.6);
+    aim.set((z * fx - x * fz) / d, rise, -(x * fx + z * fz) / d).normalize(); dir.lerp(aim, 1 - Math.exp(-9 * dt)); if (dir.lengthSq() < 0.02) dir.x += 0.3; m.quaternion.setFromUnitVectors(tip, f.copy(dir).normalize().applyQuaternion(lift));
+    const far = d < 100 ? Math.round(d) + ' m' : Math.round(d / 10) * 10 + ' m'; if (far !== last) el.textContent = last = far;
+    const r = el.getBoundingClientRect(), k = r.width; renderer.setRenderTarget(null); renderer.setViewport(r.left, innerHeight - r.top - k, k, k); renderer.setScissor(r.left, innerHeight - r.top - k, k, k); renderer.setScissorTest(true); const auto = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(sc, cam); renderer.autoClear = auto; renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissor(0, 0, innerWidth, innerHeight); } };
+})();
 /* ---------- Turntable: your rider and bike in the menu, with their own lights, so night, rain or a wreck outside make no difference ---------- */
 const BOOTH = (() => {
   const box = $('booth'), out = box.firstElementChild, ctx = out.getContext('2d'), room = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 40), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), key = new THREE.DirectionalLight('#fff1dc', 3.4), at = v3(), one = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -1970,29 +2056,34 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); POST.resiz
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(() => { resize(); TILT.centre(); }, 350));
 // A phone held upright sees too little to the sides, so the view opens up
 const wide = f => camera.aspect < 0.9 ? Math.max(f, Math.min(94, Math.atan(0.46 / camera.aspect) * 360 / Math.PI)) : f;
-// On a phone a race takes the whole screen where the browser allows it. Leaving the app, or full screen, pauses
-function fillScreen() { const el = document.documentElement; if (!TOUCH.on || document.fullscreenElement || !el.requestFullscreen) return; el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && TOUCH.on && S.started) toMenu(); });
+// Full screen, where the browser allows it: a setting, on to begin with on a phone. Browsers only allow it from a press, so a remembered On takes effect when the ride starts
+let fullWanted = 0, leftFull = -1e9, menuAt = -1e9;
+function fillScreen() { const el = document.documentElement; if (!fullWanted || document.fullscreenElement || !el.requestFullscreen) return; el.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (TOUCH.on) return screen.orientation?.lock?.('landscape'); return navigator.keyboard?.lock?.(['Escape']); }).catch(() => {}); }      // with the key lock, Esc opens the menu and stays in full screen
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement) return; navigator.keyboard?.unlock?.(); leftFull = performance.now(); if (!fullWanted) return;      // turned off here
+  if (S.started) toMenu(); else if (!TOUCH.on && leftFull - menuAt > 1000) PICKS.full.set(1);      // Esc while riding pauses, and riding on goes back to full screen; Esc in the menu turns it off
+});
+addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !PICKS.full) return; e.preventDefault(); PICKS.full.set(document.fullscreenElement ? 1 : 0); });
 document.addEventListener('visibilitychange', () => { if (!TOUCH.on) return; if (document.hidden) { if (S.started) toMenu(); au?.c.suspend?.(); } else au?.c.resume?.(); });
 function start() {
-  if (!world) { if (S.rode || !$('go').disabled) queued = true; return; } if (worldWanted !== MAP) { queued = true; setWorld(worldWanted); return; }
+  if (!world) { if (S.rode || !$('go').disabled) queued = true; return; } if (worldWanted !== CUR) { queued = true; setWorld(worldWanted); return; }
   menuText(); const fresh = !S.rode; if (reroll) { reroll = false; if (WTH.change) setSky(4); } S.started = S.rode = true; document.activeElement?.blur?.(); document.body.classList.add('riding'); initAudio(); au?.c.resume?.(); if (TILT.want && TOUCH.on) { TILT.centre(); TILT.ask(); } else TILT.note(''); fillScreen(); if (fresh || RACE.dirty) RACE.laps = lapsWanted || RACE.laps, lapsWanted ? newRace() : freeRide(); }
-function toMenu() { if (!$('tune').hidden) toggleTune(); S.started = false; for (const k in keys) keys[k] = false; TOUCH.clear(); document.body.classList.remove('riding'); showTrack(0); menuText(); $('go').focus(); }
+function toMenu() { menuAt = performance.now(); if (!$('tune').hidden) toggleTune(); S.started = false; for (const k in keys) keys[k] = false; TOUCH.clear(); document.body.classList.remove('riding'); showTrack(0); menuText(); $('go').focus(); }
 function menuText() {      // a race in progress can be picked up again until something about it has changed
-  if (!world) return; const go = $('go'), away = worldWanted !== MAP; RACE.dirty = S.rode && (lapsWanted ? !RACE.on || lapsWanted !== RACE.laps || BOTS.length !== wanted : RACE.on);
+  if (!world) return; const go = $('go'), away = worldWanted !== CUR; RACE.dirty = S.rode && (lapsWanted ? !RACE.on || lapsWanted !== RACE.laps || BOTS.length !== wanted : RACE.on);
   go.disabled = false; go.textContent = away || !S.rode || RACE.dirty ? lapsWanted ? 'Start race' : 'Ride' : RACE.on ? 'Resume race' : 'Keep riding'; $('again').hidden = !(S.rode && RACE.on && !RACE.dirty && !away); }
 $('again').addEventListener('click', () => { S.rode = false; start(); }); $('r-again').addEventListener('click', e => { e.currentTarget.blur(); newRace(); }); $('r-menu').addEventListener('click', toMenu);
 $('go').addEventListener('click', start);
 // Track select. The picture and facts change at once; the real track is built behind the picture a moment later, unless that would throw away a race in progress
 let queued = false, settle = 0, reroll = false;
 function showTrack(dir) {
-  const n = worldWanted, w = WORLDS[n], c = $('card'), curve = w.curve ||= new THREE.CatmullRomCurve3(w.track.map(p => v3(p[0], 0, p[1])), true, 'centripetal'), pts = curve.getPoints(240), xs = pts.map(p => -p.x), zs = pts.map(p => -p.z), x0 = Math.min(...xs), z0 = Math.min(...zs), wx = Math.max(...xs) - x0, wz = Math.max(...zs) - z0, k = 184 / Math.max(wx, wz), at = i => [100 + (xs[i] - x0 - wx / 2) * k, 100 + (zs[i] - z0 - wz / 2) * k].map(v => v.toFixed(1));
+  const n = worldWanted, w = WORLDS[n], c = $('card'), curve = courseOf(w), pts = curve.getPoints(240), xs = pts.map(p => -p.x), zs = pts.map(p => -p.z), x0 = Math.min(...xs), z0 = Math.min(...zs), wx = Math.max(...xs) - x0, wz = Math.max(...zs) - z0, k = 184 / Math.max(wx, wz), at = i => [100 + (xs[i] - x0 - wx / 2) * k, 100 + (zs[i] - z0 - wz / 2) * k].map(v => v.toFixed(1));
   c.querySelector('h2').textContent = w.name; c.querySelector('p').textContent = w.about; $('f-len').textContent = (curve.getLength() / 1000).toFixed(1) + ' km'; $('f-rise').textContent = w.rise + ' m'; $('f-best').textContent = RECORDS[n] ? clock(RECORDS[n]) : 'None yet';
   for (const p of $('plan').querySelectorAll('path')) p.setAttribute('d', 'M' + pts.map((_, i) => at(i).join(' ')).join('L') + 'Z'); const [cx, cy] = at(0), dot = $('plan').querySelector('circle'); dot.setAttribute('cx', cx); dot.setAttribute('cy', cy);
-  const el = $('world'); el.setAttribute('aria-valuenow', n + 1); el.setAttribute('aria-valuetext', w.name); if (dir) { c.className = ''; void c.offsetWidth; c.className = dir > 0 ? 'fwd' : 'back'; }
-  const pic = $('still'); if (!world || n !== MAP) { if (window.TRACKS?.[n]) pic.src = TRACKS[n]; pic.classList.add('on'); } else pic.classList.remove('on');
+  const el = $('world'); el.setAttribute('aria-valuenow', ORDER.indexOf(n) + 1); el.setAttribute('aria-valuetext', w.name); if (dir) { c.className = ''; void c.offsetWidth; c.className = dir > 0 ? 'fwd' : 'back'; }
+  const pic = $('still'); if (!world || n !== CUR) { if (window.TRACKS?.[n]) pic.src = TRACKS[n]; pic.classList.add('on'); } else pic.classList.remove('on');
 }
-function chooseTrack(dir) { worldWanted = (worldWanted + dir + WORLDS.length) % WORLDS.length; try { localStorage.setItem('redmesa.world', worldWanted); } catch {} showTrack(dir); menuText(); clearTimeout(settle); if (!S.rode) settle = setTimeout(() => setWorld(worldWanted), 380); }
+function chooseTrack(dir) { worldWanted = ORDER[(ORDER.indexOf(worldWanted) + dir + ORDER.length) % ORDER.length]; try { localStorage.setItem('redmesa.world', worldWanted); } catch {} showTrack(dir); menuText(); clearTimeout(settle); if (!S.rode) settle = setTimeout(() => setWorld(worldWanted), 380); }
 Object.entries({ role: 'spinbutton', tabindex: 0, 'aria-label': 'Track', 'aria-valuemin': 1, 'aria-valuemax': WORLDS.length }).forEach(a => $('world').setAttribute(...a)); $('world').querySelector('.prev').addEventListener('click', () => chooseTrack(-1)); $('world').querySelector('.next').addEventListener('click', () => chooseTrack(1));
 function showTab(id) { for (const t of ['race', 'set']) { $('t-' + t).setAttribute('aria-selected', t === id); $('p-' + t).hidden = t !== id; } } for (const t of ['race', 'set']) $('t-' + t).addEventListener('click', () => showTab(t));
 function menuKey(e) {      // left and right change what is selected, and the track when nothing else is; up and down move
@@ -2000,16 +2091,18 @@ function menuKey(e) {      // left and right change what is selected, and the tr
   if (step) { e.preventDefault(); if (el?.role === 'tab') { const t = el.id === 't-race' ? 'set' : 'race'; showTab(t); $('t-' + t).focus(); } else if (PICKS[el?.id]) PICKS[el.id].turn(step); else if (!e.repeat) chooseTrack(step); return; }
   if (go) { e.preventDefault(); const list = [$('world'), document.querySelector('#tabs [aria-selected=true]'), ...document.querySelectorAll('.page:not([hidden]) .pick'), $('go'), $('again')].filter(x => !x.hidden && !x.disabled), i = list.indexOf(el); list[i < 0 ? list.indexOf($('go')) : (i + go + list.length) % list.length]?.focus(); return; }
   if (e.repeat) return; if (e.code === 'Enter' && el?.tagName !== 'BUTTON') start();
-  if (e.code === 'Escape' && S.rode && !RACE.dirty) { if (worldWanted !== MAP) chooseTrack(MAP - worldWanted); start(); }
+  if (e.code === 'Escape' && S.rode && !RACE.dirty && performance.now() - leftFull > 400) { if (worldWanted !== CUR) chooseTrack(ORDER.indexOf(CUR) - ORDER.indexOf(worldWanted)); start(); }
 }
 let world = false, seed0 = 0, worldWanted = 0;
-function buildWorld() {      // clears the last map, if there was one, and builds the chosen one from the same seed every time
+function buildWorld() {
+  if (LINE.length && (WORLDS[worldWanted].land ?? worldWanted) === MAP) { CUR = worldWanted; TYRES.clear(); setCourse(); return; }
+       // clears the last map, if there was one, and builds the chosen one from the same seed every time
   seed0 ||= seed; seed = seed0; pickWorld(worldWanted); const kept = [terrainMat, strawMat, ...rockMats, ...cactusMats, plantMat, dryPlant, propMat, LAMP, ...treeMats, ...dryMats]; WORLD.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material) for (const m of [o.material].flat()) if (!kept.includes(m)) { m.map?.dispose(); m.dispose(); } }); for (const k of chunks) for (const g of k.lods) g.dispose(); WORLD.clear(); chunks.length = FIELDS.length = SMALL.length = STRAW.cells.length = STRAW.spare.length = STRAW.want.length = 0; STRAW.at.clear(); STRAW.ix = null; EYE.value.set(1e6, 0, 1e6); TYRES.clear(); solids.clear();
-  drawLine(); buildHeights(); buildTerrain(); animateWorld = buildScenery(); buildMap(); dust.material.uniforms.lo.value.set(...(MAP ? [0.17, 0.1, 0.06] : [0.3, 0.13, 0.06])); dust.material.uniforms.hi.value.set(...(MAP ? [0.52, 0.38, 0.25] : [0.72, 0.44, 0.23]));
+  ARCHES = null; drawLine(); buildHeights(); buildTerrain(); animateWorld = buildScenery(); buildMap(); if (MAP === 0) buildArches(); setCourse(); dust.material.uniforms.lo.value.set(...(MAP ? [0.17, 0.1, 0.06] : [0.3, 0.13, 0.06])); dust.material.uniforms.hi.value.set(...(MAP ? [0.52, 0.38, 0.25] : [0.72, 0.44, 0.23]));
 }
-function toStart() { const p = TRACK.getPointAt(0), t = TRACK.getTangentAt(0); respawn({ x: p.x, z: p.z, yaw: Math.atan2(t.x, t.z) }); }
-function setWorld(n) { worldWanted = n; if (!world) return; if (n === MAP) { showTrack(0); return; } world = false; $('go').textContent = 'Building track…'; $('again').hidden = true; showTrack(0);
-  setTimeout(() => { do buildWorld(); while (worldWanted !== MAP); use(ME); setBots(0); Object.assign(RACE, { on: false, dirty: false }); Object.assign(S, { rode: false, gates: 0, fin: 0, score: 0, along: null }); $('results').hidden = true; placeBeams(); pd.life.fill(0); stepDust(0); toStart(); setBots(wanted); weather(0); world = true; opened(); }, 60); }
+function toStart() { const a = lineAt(0); respawn({ x: a.x, z: a.z, yaw: Math.atan2(a.tx, a.tz) }); }
+function setWorld(n) { worldWanted = n; if (!world) return; if (n === CUR) { showTrack(0); return; } world = false; $('go').textContent = 'Building track…'; $('again').hidden = true; showTrack(0);
+  setTimeout(() => { do buildWorld(); while (worldWanted !== CUR); use(ME); setBots(0); Object.assign(RACE, { on: false, dirty: false }); Object.assign(S, { rode: false, gates: 0, fin: 0, score: 0, along: null }); $('results').hidden = true; placeBeams(); pd.life.fill(0); stepDust(0); toStart(); setBots(wanted); weather(0); world = true; opened(); }, 60); }
 function opened() { FLY.reset(); menuText(); requestAnimationFrame(() => requestAnimationFrame(() => showTrack(0))); if (queued) { queued = false; start(); } }      // the picture fades once the real track has been drawn
 const saved = (k, d, hi) => { try { const v = localStorage.getItem(k); return v === null ? d : clamp(+v | 0, 0, hi); } catch { return d; } };
 let wanted = saved('redmesa.bots', 3, MAX_BOTS), lapsWanted = saved('redmesa.laps', 3, 5);
@@ -2021,8 +2114,8 @@ function picker(id, label, options, now, pick) {
   const set = k => { i = (k + options.length) % options.length; show(); try { localStorage.setItem('redmesa.' + id, options[i][0]); } catch {} pick(options[i][0]); menuText(); }, turn = by => set(i + by);
   Object.entries({ role: 'spinbutton', tabindex: 0, 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': options.length - 1 }).forEach(a => el.setAttribute(...a)); name.textContent = label; out.addEventListener('click', () => { el.focus({ focusVisible: false }); turn(1); }); el.append(name, arrow('prev', 'M9 2 2 9.500l7 7.500', -1), out, arrow('next', 'm2 2 7 7.500L2 17', 1)); show(); PICKS[id] = { set, turn };
 }
-worldWanted = saved('redmesa.world', 0, 2); showTrack(0);
-let bikeKind = saved('redmesa.bike', 0, 1); function setBike(n) { bikeKind = n; ME.E.b = n; dress(ME); } setBike(bikeKind); const bikeNote = () => { $('booth').lastElementChild.textContent = bikeKind ? 'Pulls from low down and lifts the front more' : 'Revs high, with a hard hit up top'; }; bikeNote();
+worldWanted = saved('redmesa.world', ORDER[0], WORLDS.length - 1); showTrack(0);
+let bikeKind = saved('redmesa.bike', 0, 1); function setBike(n) { bikeKind = n; ME.E.b = n; dress(ME); } setBike(bikeKind); const bikeNote = () => { $('booth').lastElementChild.textContent = bikeKind ? 'Pulls from low down and lifts the front more' : 'Hits hard and early, and revs high'; }; bikeNote();
 picker('rider', 'Rider', RIDERS.map((w, i) => [i, w.name + ' ' + w.num]), mine, setRider); picker('bike', 'Bike', [[0, '2-stroke'], [1, '4-stroke']], bikeKind, n => { setBike(n); bikeNote(); if (BOOTH.q) { BOOTH.q.E.b = n; dress(BOOTH.q); } });
 picker('laps', 'Length', [[0, 'Free ride'], [1, '1 lap'], [3, '3 laps'], [5, '5 laps']], lapsWanted, n => { lapsWanted = n; });
 const setGfx = n => { POST.on = n > 0; STRAW.reach.value = PHONE || !n ? 62 : 95; renderer.setPixelRatio(Math.min(devicePixelRatio, n ? 1.5 : 1.2)); if (world) resize(); }; const hourWanted = saved('redmesa.time', 4, 6), skyWanted = saved('redmesa.weather', 4, 4); setTime(hourWanted); setSky(skyWanted); if (skyWanted === 4) { setSky(0); WTH.change = reroll = true; }      // random weather: the menu opens in sunshine, the draw is made as you set off
@@ -2030,6 +2123,7 @@ const setGfx = n => { POST.on = n > 0; STRAW.reach.value = PHONE || !n ? 62 : 95
 const steerWanted = saved('redmesa.steer', 0, 1); picker('steer', 'Steering', [[0, 'Stick'], [1, 'Tilt']], steerWanted, TILT.set); TILT.set(steerWanted);
 const keysWanted = saved('redmesa.keys', 1, 1); setKeys(keysWanted); picker('keys', 'Keyboard', [[1, 'Arrows ride'], [0, 'WASD rides']], keysWanted, setKeys);
 const countWanted = saved('redmesa.count', saved('redmesa.fps', 1, 1), 1); $('fps').hidden = !countWanted; picker('count', 'Frame counter', [[1, 'On'], [0, 'Off']], countWanted, n => { $('fps').hidden = !n; });
+if (document.documentElement.requestFullscreen) { fullWanted = saved('redmesa.full', TOUCH.on ? 1 : 0, 1); picker('full', 'Full screen', [[1, 'On'], [0, 'Off']], fullWanted, n => { fullWanted = n; if (n) fillScreen(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }); } else $('full').hidden = true;
 const soundWanted = saved('redmesa.sound', 1, 1); muted = !soundWanted; picker('sound', 'Sound', [[1, 'On'], [0, 'Off']], soundWanted, n => { muted = !n; });
 let gfx = saved('redmesa.gfx', 1, 1); setGfx(gfx); picker('gfx', 'Graphics', [[0, 'Fast'], [1, 'Full']], gfx, setGfx);
 picker('bots', 'AI riders', Array.from({ length: MAX_BOTS + 1 }, (_, n) => [n, n || 'None']), wanted, n => { wanted = n; if (!world) return; if (!(S.rode && RACE.on)) setBots(n); });      // mid-race, a new line-up means a new race
@@ -2042,9 +2136,9 @@ setTimeout(async () => {   // let the menu paint before the heavy work
   // When frames keep coming late for two seconds, the loop lowers the render resolution: a small step just under 60 fps, a bigger one under 50
   let then = performance.now(), slow = 0, seen = -120, tick = then, drawnN = 0; renderer.setAnimationLoop(() => { const now = performance.now(), ms = now - then, dt = clamp(ms / 1000, 0.001, 0.05); then = now;
     drawnN++; if (now - tick >= 500) { $('fps').textContent = Math.round(drawnN * 1000 / (now - tick)) + ' fps'; tick = now; drawnN = 0; }      // counted over half a second
-    if (window.moto.autoRes && S.started && ms < 200) { seen++; if (seen > 0) slow += ms; if (seen >= 120) { const pr = renderer.getPixelRatio(); const avg = slow / seen, low = avg > 20 ? 0.8 : 1.1; if (avg > 17.4 && pr > low) { renderer.setPixelRatio(Math.max(low, pr * (avg > 20 ? 0.87 : 0.94))); resize(); } seen = slow = 0; } } if (!window.moto.hold) frame(dt); BOOTH.draw(dt); POST.render(); });
+    if (window.moto.autoRes && S.started && ms < 200) { seen++; if (seen > 0) slow += ms; if (seen >= 120) { const pr = renderer.getPixelRatio(); const avg = slow / seen, low = avg > 20 ? 0.8 : 1.1; if (avg > 17.4 && pr > low) { renderer.setPixelRatio(Math.max(low, pr * (avg > 20 ? 0.87 : 0.94))); resize(); } seen = slow = 0; } } if (!window.moto.hold) frame(dt); BOOTH.draw(dt); POST.render(); CUE.draw(dt); });
 }, 30);
-window.moto = { slabAt, STRAW, FIELDS, trackRut, get WEAR() { return WEAR; }, BOOTH, RIDERS, FIELD, get mine() { return mine; }, FLY, PICKS, WORLDS, chooseTrack, get ready() { return world && worldWanted === MAP; }, scene, TYRES, TOUCH, TILT, updateLOD, FIELDS, WX, sunAt, weather, W: WTH, setTime, setSky, POST, RACE, GATES, newRace, standings, ME, BOTS, setBots, LINE, get audio() { return au; }, S, E, torqueAt, MOTORS, setBike, TUNE, J, keys, frame, respawn, groundAt, renderer, camera, solids, get KICKERS() { return KICKERS; }, get MAP() { return MAP; }, H, setWorld, bike, autoRes: true, hold: false };   // poke at it from the console
+window.moto = { CUE, get CUR() { return CUR; }, slabAt, STRAW, FIELDS, trackRut, get WEAR() { return WEAR; }, BOOTH, RIDERS, FIELD, get mine() { return mine; }, FLY, PICKS, WORLDS, chooseTrack, get ready() { return world && worldWanted === CUR; }, scene, TYRES, TOUCH, TILT, updateLOD, FIELDS, WX, sunAt, weather, W: WTH, setTime, setSky, POST, RACE, GATES, newRace, standings, ME, BOTS, setBots, LINE, get audio() { return au; }, S, E, torqueAt, MOTORS, setBike, TUNE, J, keys, frame, respawn, groundAt, renderer, camera, solids, get KICKERS() { return KICKERS; }, get MAP() { return MAP; }, H, setWorld, bike, autoRes: true, hold: false };   // poke at it from the console
 </script>
 </body>
 </html>
